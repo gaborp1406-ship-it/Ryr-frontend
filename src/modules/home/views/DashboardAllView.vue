@@ -127,8 +127,9 @@
     <!-- ================================================= -->
     <template v-if="activeTab === 'general'">
 
-      <!-- KPIs -->
-      <div class="mb-[14px] grid grid-cols-3 gap-[14px] max-[900px]:grid-cols-2 max-[650px]:grid-cols-1">
+      <!-- KPIs (5 en la misma fila) -->
+      <div
+        class="mb-[14px] grid grid-cols-5 gap-[14px] max-[1200px]:grid-cols-3 max-[900px]:grid-cols-2 max-[650px]:grid-cols-1">
         <div v-for="card in kpis" :key="card.label"
           class="min-h-[155px] rounded-[18px] border border-slate-200 bg-white p-[18px] shadow-[0_2px_10px_rgba(15,23,42,0.035)] transition hover:-translate-y-0.5 hover:shadow-[0_8px_25px_rgba(15,23,42,0.07)]">
           <div class="flex items-center justify-between">
@@ -136,6 +137,8 @@
               'bg-[rgba(45,140,74,0.1)] text-[#2d8c4a]': card.colorClass === 'kpi-green',
               'bg-slate-100 text-[#0a0a0a]': card.colorClass === 'kpi-black',
               'bg-orange-50 text-orange-600': card.colorClass === 'kpi-orange',
+              'bg-red-50 text-red-600': card.colorClass === 'kpi-red',
+              'bg-teal-50 text-teal-600': card.colorClass === 'kpi-teal',
             }">
               <svg v-if="card.icon === 'users'" viewBox="0 0 24 24" fill="none" class="h-[21px] w-[21px]">
                 <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" stroke="currentColor" stroke-width="1.8"
@@ -148,6 +151,16 @@
                 <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8" />
                 <circle cx="12" cy="12" r="5" stroke="currentColor" stroke-width="1.8" />
                 <circle cx="12" cy="12" r="1.5" fill="currentColor" />
+              </svg>
+              <!-- ✅ NUEVO: icono desistidos -->
+              <svg v-else-if="card.icon === 'x'" viewBox="0 0 24 24" fill="none" class="h-[21px] w-[21px]">
+                <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8" />
+                <path d="m9 9 6 6M15 9l-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+              </svg>
+              <!-- ✅ NUEVO: icono cierres -->
+              <svg v-else-if="card.icon === 'flag'" viewBox="0 0 24 24" fill="none" class="h-[21px] w-[21px]">
+                <path d="M5 21V4M5 4h11l-2 4 2 4H5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"
+                  stroke-linejoin="round" />
               </svg>
               <svg v-else viewBox="0 0 24 24" fill="none" class="h-[21px] w-[21px]">
                 <path d="m5 12 4 4L19 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"
@@ -218,27 +231,44 @@
           </div>
 
           <div class="p-[20px]">
+            <!-- ATENDIDOS -->
             <div class="mb-[16px] flex items-center gap-[8px]">
-              <span class="w-[85px] shrink-0 text-[12px] font-medium text-slate-500">Atendidos</span>
+              <span class="w-[120px] shrink-0 truncate text-[12px] font-medium text-slate-500"
+                title="Atendidos">Atendidos</span>
               <div class="relative h-[30px] flex-1 rounded-[4px] bg-slate-100">
                 <div class="h-full rounded-[4px] bg-[#2d8c4a] transition-all duration-500"
                   :style="{ width: `${getPorcentajeCandidatos(candidatos.atendidos)}%` }"></div>
               </div>
-              <strong class="w-[28px] shrink-0 text-right text-[13px] font-bold text-slate-700">{{ candidatos.atendidos
-              }}</strong>
+              <strong class="w-[40px] shrink-0 text-right text-[13px] font-bold text-slate-700">{{ candidatos.atendidos
+                }}</strong>
             </div>
 
-            <div class="mb-[8px] flex items-center gap-[8px]">
-              <span class="w-[85px] shrink-0 text-[12px] font-medium text-slate-500">Sin atender</span>
+            <!-- SIN ATENDER -->
+            <div class="mb-[16px] flex items-center gap-[8px]">
+              <span class="w-[120px] shrink-0 truncate text-[12px] font-medium text-slate-500" title="Sin atender">Sin
+                atender</span>
               <div class="relative h-[30px] flex-1 rounded-[4px] bg-slate-100">
                 <div class="h-full rounded-[4px] bg-[rgba(45,140,74,0.25)] transition-all duration-500"
                   :style="{ width: `${getPorcentajeCandidatos(candidatos.sinAtender)}%` }"></div>
               </div>
-              <strong class="w-[28px] shrink-0 text-right text-[13px] font-bold text-slate-700">{{ candidatos.sinAtender
-              }}</strong>
+              <strong class="w-[40px] shrink-0 text-right text-[13px] font-bold text-slate-700">{{ candidatos.sinAtender
+                }}</strong>
             </div>
 
-            <div class="ml-[93px] mr-[10px] flex justify-between text-[11px] text-slate-400">
+            <!-- ✅ NUEVO: DESISTIÓ SIN CONTACTO REGISTRADO -->
+            <div class="mb-[8px] flex items-center gap-[8px]">
+              <span class="w-[120px] shrink-0 truncate text-[12px] font-medium text-slate-500"
+                title="Desistió sin contacto registrado">Desistió sin contacto registrado</span>
+              <div class="relative h-[30px] flex-1 rounded-[4px] bg-slate-100">
+                <div class="h-full rounded-[4px] bg-[#e5484d] transition-all duration-500"
+                  :style="{ width: `${getPorcentajeCandidatos(candidatos.desistioSinContacto)}%` }"></div>
+              </div>
+              <strong class="w-[40px] shrink-0 text-right text-[13px] font-bold text-slate-700">{{
+                candidatos.desistioSinContacto }}</strong>
+            </div>
+
+            <!-- ESCALA -->
+            <div class="ml-[128px] mr-[48px] flex justify-between text-[11px] text-slate-400">
               <span v-for="mark in candidatosEscala" :key="mark">{{ mark }}</span>
             </div>
           </div>

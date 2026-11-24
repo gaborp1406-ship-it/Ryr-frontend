@@ -61,6 +61,58 @@ export const contarLeadsPorEtapa = async ({
 };
 
 
+
+
+// ============================================================
+// CONTAR TOTAL DE DESISTIMIENTOS (ETAPAS 3 Y 8)
+// ============================================================
+export const contarTotalDesistimientos = async ({
+  fechaInicio,
+  fechaFin,
+  idAsesor,
+  idEtapa,
+}: IFiltroFechasDashboard & {
+  idEtapa?: number | null;
+} = {}) => {
+  try {
+    const params: Record<string, string | number> = {};
+
+    if (fechaInicio) {
+      params.fecha_inicio = fechaInicio;
+    }
+
+    if (fechaFin) {
+      params.fecha_fin = fechaFin;
+    }
+
+    if (idAsesor !== undefined && idAsesor !== null) {
+      params.id_asesor = idAsesor;
+    }
+
+    if (idEtapa !== undefined && idEtapa !== null) {
+      params.id_etapa = idEtapa;
+    }
+
+    const { data } = await automatizateApiNest.get(
+      '/dashboard/total-desistimientos',
+      {
+        params: Object.keys(params).length > 0 ? params : undefined,
+      },
+    );
+
+    return data;
+  } catch (error) {
+    if (isAxiosError(error)) {
+      throw new Error(
+        error.response?.data?.message ??
+          'Error al contar desistimientos.',
+      );
+    }
+
+    throw error;
+  }
+};
+
 /* ============================================================
    CONTAR TOTAL DE LEADS
    ============================================================ */

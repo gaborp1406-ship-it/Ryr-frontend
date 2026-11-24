@@ -20,10 +20,12 @@ import {
   contarLeadsPorFase,
   contarTotalLeads,
 
+  contarTotalDesistimientos,
 } from '../actions/home.actions';
 import { obtenerLeadsContactadosAsesorDashboard } from '../actions/dashboardContabilidad.js';
 import { useAuthStore } from '@/modules/auth/stores/auth.store.js';
 import { obtenerLeadsPorProyectoDashboard, obtenerLeadsReasignadosDashboard } from '../actions/dashboardContabilidad';
+import { contarLeadsCierreDashboard } from '../actions/dashboardComercial.js';
 
 
 type DashboardTab =
@@ -37,7 +39,7 @@ interface Kpi {
   value: string;
   trend: number;
   description: string;
-  icon: 'users' | 'target' | 'calendar' | 'check';
+  icon: 'users' | 'target' | 'calendar' | 'check' | 'x' | 'flag';
   colorClass: string;
 }
 
@@ -243,6 +245,20 @@ export default defineComponent({
 
     const cargando = ref(true);
     const totalLeads = ref(0);
+
+    // ✅ NUEVOS: contadores que vienen de las 2 APIs nuevas
+    const totalDesistidos = ref(0);
+    const totalCierresApi = ref(0);
+
+    // Soporta { cantidad }, [{ cantidad }] o cualquier fila con un valor numérico
+    const extraerCantidad = (resp: any): number => {
+      const fila = Array.isArray(resp) ? resp[0] : resp;
+      if (!fila) return 0;
+      if (fila.cantidad !== undefined) return Number(fila.cantidad) || 0;
+      const primerValor = Object.values(fila)[0];
+      return Number(primerValor) || 0;
+    };
+
     const leadsPorEtapa = ref<LeadEtapa[]>([]);
 
     const actividades = ref<ActividadDashboard[]>([]);
@@ -263,13 +279,6 @@ export default defineComponent({
     const totalCandidatos = computed(() => { return leadsPorEtapa.value.filter((x) => [1, 2, 4].includes(Number(x.id_etapa))).reduce((total, x) => total + Number(x.cantidad || 0), 0,); });
 
     const totalOportunidades = computed(() => { return leadsPorEtapa.value.filter((x) => [5, 6].includes(Number(x.id_etapa))).reduce((total, x) => total + Number(x.cantidad || 0), 0,); });
-    const totalCierres = computed(() => {
-      const cierre = leadsPorEtapa.value.find(
-        (x) => Number(x.id_etapa) === 7,
-      );
-
-      return Number(cierre?.cantidad || 0);
-    });
 
     const kpis = computed<Kpi[]>(() => [
       {
@@ -287,6 +296,24 @@ export default defineComponent({
         description: 'Leads de segunda fase',
         icon: 'target',
         colorClass: 'kpi-black',
+      },
+      // ✅ NUEVO
+      {
+        label: 'Desistidos',
+        value: totalDesistidos.value.toString(),
+        trend: 0,
+        description: 'Total de desistimientos',
+        icon: 'x',
+        colorClass: 'kpi-red',
+      },
+      // ✅ NUEVO
+      {
+        label: 'Cierres',
+        value: totalCierresApi.value.toString(),
+        trend: 0,
+        description: 'Leads en cierre',
+        icon: 'flag',
+        colorClass: 'kpi-teal',
       },
       {
         label: 'Total leads',
@@ -365,34 +392,27 @@ export default defineComponent({
     // CANDIDATOS ATENDIDOS / SIN ATENDER
     // =========================================================
 
-    const candidatos = computed(() => {
-      const atendidos =
-        leadsAtendidos.value.find(
-          (x) => Number(x.tipo) === 2,
-        );
-
-      const sinAtender =
-        leadsAtendidos.value.find(
-          (x) => Number(x.tipo) === 1,
-        );
-
-      return {
-        atendidos: Number(
-          atendidos?.cantidad || 0,
-        ),
-        sinAtender: Number(
-          sinAtender?.cantidad || 0,
-        ),
-      };
-    });
-
-    const candidatosMaximo = computed(() =>
-      Math.max(
-        candidatos.value.atendidos,
-        candidatos.value.sinAtender,
-        0,
-      ),
+const candidatos = computed(() => {
+  const buscar = (tipo: number) =>
+    Number(
+      leadsAtendidos.value.find((x) => Number(x.tipo) === tipo)?.cantidad || 0,
     );
+
+  return {
+    atendidos: buscar(2),
+    sinAtender: buscar(1),
+    desistioSinContacto: buscar(3), // ✅ NUEVO
+  };
+});
+
+const candidatosMaximo = computed(() =>
+  Math.max(
+    candidatos.value.atendidos,
+    candidatos.value.sinAtender,
+    candidatos.value.desistioSinContacto, // ✅ NUEVO
+    0,
+  ),
+);
 
     const getPorcentajeCandidatos = (
       valor: number,
@@ -774,7 +794,9 @@ export default defineComponent({
           atendidosResponse,
           proyectosResponse,
           reasignadosResponse,
-          totalLeadsResponse
+          totalLeadsResponse,
+          totalDesistidosResponse, // ✅ nuevo
+          cierresResponse,         // ✅ nuevo
         ] = await Promise.all([
           // FECHA + ASESOR
           contarLeadsPorEtapa({
@@ -819,6 +841,20 @@ export default defineComponent({
           }),
 
           contarTotalLeads({
+            fechaInicio: inicio,
+            fechaFin: fin,
+            idAsesor: asesor,
+          }),
+
+          // ✅ NUEVO: total de desistimientos (sin idEtapa = candidatos + oportunidad)
+          contarTotalDesistimientos({
+            fechaInicio: inicio,
+            fechaFin: fin,
+            idAsesor: asesor,
+          }),
+
+          // ✅ NUEVO: leads en cierre
+          contarLeadsCierreDashboard({
             fechaInicio: inicio,
             fechaFin: fin,
             idAsesor: asesor,
@@ -877,6 +913,14 @@ export default defineComponent({
           : [];
 
         totalLeads.value = Number(totalLeadsResponse?.cantidad ?? 0);
+
+        // =====================================================
+        // ✅ NUEVOS CONTADORES (KPIs)
+        // =====================================================
+
+        totalDesistidos.value = extraerCantidad(totalDesistidosResponse);
+        totalCierresApi.value = extraerCantidad(cierresResponse);
+
         // =====================================================
         // REASIGNADOS (lista por asesor)
         // =====================================================
