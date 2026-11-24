@@ -234,7 +234,7 @@
             <!-- ATENDIDOS -->
             <div class="mb-[16px] flex items-center gap-[8px]">
               <span class="w-[120px] shrink-0 truncate text-[12px] font-medium text-slate-500"
-                title="Atendidos">Atendidos</span>
+                title="Atendidos">Contactados</span>
               <div class="relative h-[30px] flex-1 rounded-[4px] bg-slate-100">
                 <div class="h-full rounded-[4px] bg-[#2d8c4a] transition-all duration-500"
                   :style="{ width: `${getPorcentajeCandidatos(candidatos.atendidos)}%` }"></div>
@@ -246,7 +246,7 @@
             <!-- SIN ATENDER -->
             <div class="mb-[16px] flex items-center gap-[8px]">
               <span class="w-[120px] shrink-0 truncate text-[12px] font-medium text-slate-500" title="Sin atender">Sin
-                atender</span>
+               Contactar</span>
               <div class="relative h-[30px] flex-1 rounded-[4px] bg-slate-100">
                 <div class="h-full rounded-[4px] bg-[rgba(45,140,74,0.25)] transition-all duration-500"
                   :style="{ width: `${getPorcentajeCandidatos(candidatos.sinAtender)}%` }"></div>
@@ -258,7 +258,7 @@
             <!-- ✅ NUEVO: DESISTIÓ SIN CONTACTO REGISTRADO -->
             <div class="mb-[8px] flex items-center gap-[8px]">
               <span class="w-[120px] shrink-0 truncate text-[12px] font-medium text-slate-500"
-                title="Desistió sin contacto registrado">Desistió sin contacto registrado</span>
+                title="Desistió sin contacto registrado">Desistidos sin contacto</span>
               <div class="relative h-[30px] flex-1 rounded-[4px] bg-slate-100">
                 <div class="h-full rounded-[4px] bg-[#e5484d] transition-all duration-500"
                   :style="{ width: `${getPorcentajeCandidatos(candidatos.desistioSinContacto)}%` }"></div>
