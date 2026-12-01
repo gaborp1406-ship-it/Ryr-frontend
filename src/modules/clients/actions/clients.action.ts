@@ -6,6 +6,7 @@ import type {
   IActualizarLeadDniProyectoRequest,
   IActualizarLeadDniProyectoResponse,
   IClientePotencial,
+  IEmbudoCliente,
   IEtapaActualLeadResponse,
 
   IListarAsesoresActivosResponse,
@@ -60,6 +61,68 @@ export const actualizarLeadDniProyecto = async (
     throw error;
   }
 };
+
+export interface IExportarClientesPotencialesParams {
+  fechaInicio?: string; // YYYY-MM-DD
+  fechaFin?: string;    // YYYY-MM-DD
+  idAsesor?: number;
+}
+
+export const exportarClientesPotenciales = async (
+  params: IExportarClientesPotencialesParams = {}
+): Promise<void> => {
+  try {
+    const { data } = await automatizateApiNest.get(
+      '/lead/exportar-clientes-potenciales',
+      {
+        params: {
+          fechaInicio: params.fechaInicio || undefined,
+          fechaFin: params.fechaFin || undefined,
+          idAsesor: params.idAsesor || undefined,
+        },
+        responseType: 'blob',
+      }
+    );
+
+    const url = window.URL.createObjectURL(
+      new Blob([data], {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      })
+    );
+
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `clientes_potenciales_${new Date()
+      .toISOString()
+      .slice(0, 10)}.xlsx`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.URL.revokeObjectURL(url);
+  } catch (error) {
+    if (isAxiosError(error)) {
+      // Con responseType 'blob' el mensaje de error llega como Blob: hay que leerlo
+      let message: string | undefined;
+      const errData = error.response?.data;
+
+      if (errData instanceof Blob) {
+        try {
+          message = JSON.parse(await errData.text())?.message;
+        } catch {
+          message = undefined;
+        }
+      } else {
+        message = errData?.message;
+      }
+
+      throw new Error(
+        message ?? 'Error al exportar los clientes potenciales.'
+      );
+    }
+
+    throw error;
+  }
+};
 export const listarAsesores = async (): Promise<IListarAsesoresResponse[]> => {
   try {
     const { data } = await automatizateApiNest.get(
@@ -105,7 +168,17 @@ export const listarAsesoresActivos = async (): Promise<IListarAsesoresActivosRes
   }
 };
 
-
+export const obtenerEmbudoCliente = async (idLead: number): Promise<IEmbudoCliente> => {
+  try {
+    const { data } = await automatizateApiNest.get(`/lead/embudo-cliente/${idLead}`);
+    return data;
+  } catch (error) {
+    if (isAxiosError(error)) {
+      throw new Error(error.response?.data?.message ?? 'Error al obtener el embudo del lead.');
+    }
+    throw error;
+  }
+};
 export const reasignarLead = async (
   payload: IReasignarLeadRequest
 ): Promise<IReasignarLeadResponse> => {

@@ -22,7 +22,7 @@ import { useSipPhone } from "@/modules/clients/components/candidato/llamada/comp
 import { useLlamadaSaliente } from "@/modules/clients/components/candidato/llamada/composables/useLlamadaSaliente.js";
 import { conectarEventosLlamada } from "@/modules/clients/components/candidato/llamada/actions/Gestioninteraction.action.js";
 import { obtenerEtapaActualLead } from "../../actions/clients.action.js";
-
+import ModalAgendarLlamada from "@/modules/clients/components/candidato/contacto/ModalAgendarLlamada.vue";
 interface HistorialRefExpuesto {
   cargarHistorial: () => Promise<void>;
   agregarItem: (item: HistorialItem) => void;
@@ -36,6 +36,7 @@ export default defineComponent({
   components: {
     IconWhatsapp,
     ModalAgendarReu,
+    ModalAgendarLlamada,
     ModalLlamada,
     ModalEvidenciaWs,
     ModalEvidenciaGmail,
@@ -58,6 +59,8 @@ export default defineComponent({
     const idEstadoContacto = ref<number | null>(null);
     const idEtapa = ref<number | null>(null);
     const telefonoLead = ref<string | null>(null);
+    const nombreCliente = ref<string | null>(null);
+    const nombreProyecto = ref<string | null>(null);
     const etapaActual = ref<number | null>(null);
     const cargandoEtapa = ref(true);
     const etapasLead = ref<any[]>([]);
@@ -352,6 +355,9 @@ export default defineComponent({
           ? String(estado.telefono)
           : null;
 
+        nombreCliente.value = estado.nombre_cliente ?? null;
+        nombreProyecto.value = estado.nombre_proyecto ?? null;
+
         contacto.value = {
           fecha: formatFechaSimple(estado.fecha_primer_contacto),
           hora: formatHoraSimple(estado.hora_primer_contacto),
@@ -528,6 +534,25 @@ export default defineComponent({
       modalAgendarReunionAbierto.value = false;
     }
 
+
+
+// ---------- Agendar llamada ----------
+const modalAgendarLlamadaAbierto = ref(false);
+
+function abrirModalAgendarLlamada() {
+  modalAgendarLlamadaAbierto.value = true;
+}
+
+function cerrarModalAgendarLlamada() {
+  modalAgendarLlamadaAbierto.value = false;
+}
+
+async function onLlamadaAgendada() {
+  // A diferencia de la reunión, NO emite "etapa-finalizada":
+  // agendar una llamada no cambia la etapa del lead.
+  cerrarModalAgendarLlamada();
+  await historialRef.value?.cargarHistorial();
+}
     // ---------- WhatsApp ----------
     const modalWhatsappAbierto = ref(false);
 
@@ -656,6 +681,8 @@ export default defineComponent({
       enviandoMensaje,
       historialMensajes,
       cargandoHistorialMensajes,
+        nombreCliente,
+  nombreProyecto,
       mensajesPaginados,
       paginaActual,
       totalPaginas,
@@ -671,6 +698,10 @@ export default defineComponent({
       modalAgendarReunionAbierto,
       cerrarModalAgendarReunion,
       agendarReunion,
+      modalAgendarLlamadaAbierto,   // 👈 nuevo
+abrirModalAgendarLlamada,     // 👈 nuevo
+cerrarModalAgendarLlamada,    // 👈 nuevo
+onLlamadaAgendada,            // 👈 nuevo
     };
   },
 });

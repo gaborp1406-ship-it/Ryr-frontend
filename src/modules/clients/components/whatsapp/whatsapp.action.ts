@@ -37,6 +37,19 @@ export interface ConversacionWsp {
     mensajes: MensajeWsp[];
 }
 
+/** Plantilla aprobada en Meta (ya simplificada por el backend) */
+export interface PlantillaWsp {
+    nombre: string;
+    idioma: string;
+    categoria: string;
+    estado: string;
+    cuerpo: string;
+    pie: string | null;
+    botones: string[];
+    num_parametros: number;
+    soportada: boolean;
+}
+
 export async function obtenerConversacion(idLead: number): Promise<ConversacionWsp> {
     const { data } = await api.get<ConversacionWsp>(`/whatsapp/leads/${idLead}/mensajes`);
     return data;
@@ -47,11 +60,20 @@ export async function enviarTexto(idLead: number, texto: string): Promise<Mensaj
     return data;
 }
 
+/** Plantillas aprobadas del WABA del asesor de este lead (sin los saludos) */
+export async function listarPlantillas(idLead: number, refrescar = false): Promise<PlantillaWsp[]> {
+    const { data } = await api.get<PlantillaWsp[]>(`/whatsapp/leads/${idLead}/plantillas`, {
+        params: refrescar ? { refrescar: 1 } : undefined,
+    });
+    return data;
+}
+
+/** Envía la plantilla elegida. Si `parametros` va vacío, el backend lo autocompleta */
 export async function enviarPlantilla(
     idLead: number,
     nombre: string,
     idioma: string,
-    parametros: string[],
+    parametros: string[] = [],
 ): Promise<MensajeWsp> {
     const { data } = await api.post<MensajeWsp>(`/whatsapp/leads/${idLead}/plantilla`, {
         nombre,
@@ -61,7 +83,7 @@ export async function enviarPlantilla(
     return data;
 }
 
-/** Saludo con un clic: el backend arma cliente, asesor y empresa desde el lead */
+/** Saludo general con un clic: el backend elige "días" o "tardes" según la hora de Lima */
 export async function enviarSaludo(idLead: number): Promise<MensajeWsp> {
     const { data } = await api.post<MensajeWsp>(`/whatsapp/leads/${idLead}/saludo`);
     return data;

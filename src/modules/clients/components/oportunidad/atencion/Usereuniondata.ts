@@ -98,7 +98,10 @@ export function useReunionData(idLead: number | string) {
     const nombreEstadoReunion = ref<string | null>(null);
     const telefonoLead = ref<string | null>(null); // NUEVO
     const proyecto = computed(() => nombreEstadoReunion.value ?? "Sin información");
-
+    const actividadFechaFin = computed(() => {
+        const r = reunion.value as any;
+        return r?.fecha_fin ? `${r.fecha_fin} · ${r.hora_fin ?? ""}` : "Sin registrar";
+    });
 
     const actividadTitulo = computed(
         () => (reunion.value as any)?.titulo ?? (reunion.value as any)?.tipo_actividad ?? "Sin información"
@@ -266,7 +269,7 @@ export function useReunionData(idLead: number | string) {
                     fecha: formatearFecha(fechaObj),
                     hora: formatearHora(fechaObj),
                     evidencia: Boolean(l.grabacion_path),
-                    evidenciaUrl: l.grabacion_path ?? undefined, 
+                    evidenciaUrl: l.grabacion_path ?? undefined,
                     llamada: {
                         duracion: l.duracion_segundos
                             ? `${Math.round(l.duracion_segundos / 60)} min`
@@ -304,6 +307,8 @@ export function useReunionData(idLead: number | string) {
                         titulo: a.titulo ?? a.descripcion ?? a.tipo_actividad ?? "Sin información",
                         fecha: a.fecha ?? formatearFecha(fechaObj),
                         hora: a.hora ?? formatearHora(fechaObj),
+                        fecha_fin: a.fecha_fin ?? null,   // 👈
+                        hora_fin: a.hora_fin ?? null,     // 👈
                         estado: a.nombre_estado ?? a.estado ?? "Sin información",
                     };
                 })
@@ -323,7 +328,7 @@ export function useReunionData(idLead: number | string) {
         historialContacto,
         idEstadoReunion,
         idLeadEtapa,
-
+        actividadFechaFin,
         nombreEstadoReunion,
         telefonoLead,
         estado,

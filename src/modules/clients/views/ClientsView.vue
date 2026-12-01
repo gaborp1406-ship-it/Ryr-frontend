@@ -146,14 +146,25 @@
         </div>
       </div>
 
-      <!-- Limpiar filtros -->
-      <button v-if="hayFiltrosActivos" type="button" @click="limpiarFiltros"
-        class="lg:ml-auto flex items-center gap-1.5 self-start lg:self-auto rounded-full border border-slate-200 px-3.5 py-2 text-xs font-medium text-slate-500 transition hover:border-red-200 hover:bg-red-50 hover:text-red-500">
-        <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-        </svg>
-        Limpiar filtros
-      </button>
+      <!-- Acciones al costado de los filtros: Limpiar + Exportar -->
+      <div class="flex items-center gap-2 self-start lg:ml-auto lg:self-auto">
+        <button v-if="hayFiltrosActivos" type="button" @click="limpiarFiltros"
+          class="flex items-center gap-1.5 rounded-full border border-slate-200 px-3.5 py-2 text-xs font-medium text-slate-500 transition hover:border-red-200 hover:bg-red-50 hover:text-red-500">
+          <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+          Limpiar filtros
+        </button>
+
+        <button type="button" @click="abrirExportar" title="Exportar a Excel"
+          class="flex items-center gap-1.5 rounded-full bg-[#2d8c4a] px-4 py-2 text-xs font-semibold text-white shadow-[0_1px_4px_rgba(45,140,74,0.35)] transition hover:bg-[#1e6236]">
+          <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round"
+              d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+          </svg>
+          Exportar Excel
+        </button>
+      </div>
     </div>
 
     <!-- ============ BARRA SUPERIOR DE TABLA: toggle de Fase ============ -->
@@ -193,6 +204,8 @@
             <th class="rlv-mono px-4 py-3.5 text-left text-[11px] font-medium uppercase tracking-[0.14em]">DNI</th>
             <th class="px-4 py-3.5 text-left text-[11px] font-medium uppercase tracking-[0.14em]">Fuente</th>
             <th class="px-4 py-3.5 text-left text-[11px] font-medium uppercase tracking-[0.14em]">Etapa</th>
+            <th class="px-4 py-3.5 text-left text-[11px] font-medium uppercase tracking-[0.14em]">Última interacción
+            </th>
             <th class="px-4 py-3.5 text-center text-[11px] font-medium uppercase tracking-[0.14em]">Acciones</th>
           </tr>
         </thead>
@@ -224,6 +237,9 @@
               </td>
               <td class="px-4 py-3.5">
                 <div class="h-3 w-16 rounded bg-slate-200"></div>
+              </td>
+              <td class="px-4 py-3.5">
+                <div class="h-3 w-28 rounded bg-slate-200"></div>
               </td>
               <td class="px-4 py-3.5">
                 <div class="mx-auto h-6 w-6 rounded-full bg-slate-200"></div>
@@ -261,7 +277,24 @@
               </td>
               <td class="rlv-mono px-4 py-3 tabular-nums text-slate-500">{{ cliente.etapa_actual }}</td>
 
-               <td class="px-4 py-3 text-center">
+              <!-- Última interacción -->
+              <td class="px-4 py-3 whitespace-nowrap">
+                <div class="flex items-center gap-2.5">
+                  <span class="h-2.5 w-2.5 shrink-0 rounded-full" :class="claseDot(cliente.dias_sin_contacto)"></span>
+                  <div class="leading-tight">
+                    <p class="rlv-mono text-[13px] font-medium text-slate-800">
+                      {{ formatUltimaInteraccion(cliente.ultima_interaccion) }}
+                    </p>
+                    <p class="text-xs text-slate-400">
+                      {{ etiquetaDias(cliente.dias_sin_contacto) }}
+                      <template v-if="cliente.tipo_ultima_interaccion"> · {{
+                        etiquetaTipo(cliente.tipo_ultima_interaccion) }}</template>
+                    </p>
+                  </div>
+                </div>
+              </td>
+
+              <td class="px-4 py-3 text-center">
                 <div class="inline-flex items-center gap-1">
                   <button type="button" @click="verLead(cliente.id_lead)" title="Ver detalle del lead"
                     class="inline-flex h-7 w-7 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-[#2d8c4a]/10 hover:text-[#1e6236]">
@@ -271,7 +304,13 @@
                       <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                     </svg>
                   </button>
-
+                  <button type="button" @click.stop="verEmbudo(cliente.id_lead)" title="Ver embudo de ventas"
+                    class="inline-flex h-7 w-7 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-[#2d8c4a]/10 hover:text-[#1e6236]">
+                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path stroke-linecap="round" stroke-linejoin="round"
+                        d="M12 3c2.755 0 5.455.232 8.083.678.533.09.917.556.917 1.096v1.044a2.25 2.25 0 01-.659 1.591l-5.432 5.432a2.25 2.25 0 00-.659 1.591v2.927a2.25 2.25 0 01-1.244 2.013L9.75 21v-6.568a2.25 2.25 0 00-.659-1.591L3.659 7.409A2.25 2.25 0 013 5.818V4.774c0-.54.384-1.006.917-1.096A48.32 48.32 0 0112 3z" />
+                    </svg>
+                  </button>
                   <button v-if="mostrarBotonReasignar(cliente)" type="button" @click.stop="abrirReasignar(cliente)"
                     title="Reasignar lead"
                     class="inline-flex h-7 w-7 items-center justify-center rounded-full text-slate-400 transition-colors hover:bg-[#2d8c4a]/10 hover:text-[#1e6236]">
@@ -285,7 +324,7 @@
             </tr>
 
             <tr v-if="clientesPaginados.length === 0">
-              <td colspan="8" class="px-4 py-8 text-center text-slate-400 text-sm">
+              <td colspan="9" class="px-4 py-8 text-center text-slate-400 text-sm">
                 No se encontraron clientes potenciales con los filtros aplicados.
               </td>
             </tr>
@@ -324,6 +363,89 @@
           <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
         </svg>
       </button>
+    </div>
+
+    <!-- ============ MODAL EXPORTAR EXCEL ============ -->
+    <div v-if="mostrarModalExportar"
+      class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-[2px]"
+      @click.self="cerrarExportar">
+
+      <div class="w-full max-w-md rounded-2xl border border-slate-200 bg-white shadow-xl">
+
+        <div class="flex items-center justify-between border-b border-slate-100 px-6 py-4">
+          <div class="flex items-center gap-2">
+            <span class="h-1.5 w-1.5 rounded-full bg-[#2d8c4a]"></span>
+            <h3 class="text-sm font-semibold uppercase tracking-wide text-slate-900">Exportar a Excel</h3>
+          </div>
+          <button type="button" @click="cerrarExportar" :disabled="exportando"
+            class="rounded-full p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="space-y-4 px-6 py-5">
+
+          <p class="text-xs text-slate-500">
+            Elige el rango de fechas de asignación
+            <template v-if="!authStore.isAgent"> y, si quieres, un asesor</template>.
+            Si dejas las fechas vacías se exportan todos los registros.
+          </p>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="mb-1 block text-[11px] font-medium uppercase tracking-wide text-slate-400">
+                Fecha inicio
+              </label>
+              <input v-model="formExportar.fecha_inicio" type="date" :disabled="exportando"
+                class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 shadow-sm outline-none transition focus:border-[#2d8c4a] focus:ring-4 focus:ring-[#2d8c4a]/10 disabled:opacity-60">
+            </div>
+
+            <div>
+              <label class="mb-1 block text-[11px] font-medium uppercase tracking-wide text-slate-400">
+                Fecha fin
+              </label>
+              <input v-model="formExportar.fecha_fin" type="date" :disabled="exportando"
+                class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 shadow-sm outline-none transition focus:border-[#2d8c4a] focus:ring-4 focus:ring-[#2d8c4a]/10 disabled:opacity-60">
+            </div>
+          </div>
+
+          <!-- Solo visible si NO es asesor -->
+          <div v-if="!authStore.isAgent">
+            <label class="mb-1 block text-[11px] font-medium uppercase tracking-wide text-slate-400">
+              Asesor
+            </label>
+            <select v-model.number="formExportar.id_asesor" :disabled="exportando"
+              class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 shadow-sm outline-none transition focus:border-[#2d8c4a] focus:ring-4 focus:ring-[#2d8c4a]/10 disabled:opacity-60">
+              <option value="">Todos los asesores</option>
+              <option v-for="a in opcionesAsesorCombo" :key="a.id" :value="a.id">
+                {{ a.label }}
+              </option>
+            </select>
+          </div>
+
+        </div>
+
+        <div class="flex justify-end gap-3 rounded-b-2xl border-t border-slate-100 bg-slate-50/60 px-6 py-4">
+          <button type="button" @click="cerrarExportar" :disabled="exportando"
+            class="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-100 disabled:opacity-60">
+            Cancelar
+          </button>
+          <button type="button" @click="confirmarExportar" :disabled="exportando"
+            class="inline-flex items-center gap-2 rounded-lg bg-[#2d8c4a] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1e6236] disabled:cursor-not-allowed disabled:opacity-60">
+            <svg v-if="exportando" class="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" />
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
+            </svg>
+            <svg v-else class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round"
+                d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+            </svg>
+            {{ exportando ? 'Generando...' : 'Descargar' }}
+          </button>
+        </div>
+      </div>
     </div>
 
     <!-- ============ MODAL REASIGNAR ============ -->

@@ -23,5 +23,11 @@ export const clientsRoutes: RouteRecordRaw = {
       },
       props: true,
     },
+
+    {
+      path: '/clients/:id/embudo',
+      name: 'client-funnel',
+      component: () => import('@/modules/clients/views/EmbudoClienteView.vue'),
+    },
   ],
 };

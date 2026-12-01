@@ -7,6 +7,7 @@ import type {
   IAsignarLeadsReservadosResultado,
   ICrearLead,
   ICrearLeadResponse,
+  IExportarCierre,
   IImportarLeads,
   IImportarLeadsResultado,
   ILeadDiario,
@@ -33,6 +34,34 @@ export const importarLeads = async (
     if (isAxiosError(error)) {
       throw new Error(
         error.response?.data?.message ?? 'Error al importar leads.'
+      );
+    }
+    throw error;
+  }
+};
+
+export const exportarCierres = async (
+  fechaInicio?: string,
+  fechaFin?: string,
+  idAsesor?: number
+): Promise<IExportarCierre[]> => {
+  try {
+    const { data } = await automatizateApiNest.get(
+      '/lead/exportar-cierres',
+      {
+        params: {
+          fechaInicio,
+          fechaFin,
+          idAsesor,
+        },
+      }
+    );
+
+    return data;
+  } catch (error) {
+    if (isAxiosError(error)) {
+      throw new Error(
+        error.response?.data?.message ?? 'Error al exportar cierres.'
       );
     }
     throw error;

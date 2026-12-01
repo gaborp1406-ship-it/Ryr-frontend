@@ -22,6 +22,8 @@ import { useLlamadaSaliente } from "./atencion/llamada/composables/useLlamadaSal
 import { conectarEventosLlamada } from "./atencion/llamada/actions/Gestioninteraction.action";
 import { obtenerEtapaActualLead } from "../../actions/clients.action";
 import type { IHistorialMensajeLeadEtapaReunionResponse } from "../../interfaces/clients.atencion.interface";
+import ModalAgendarLlamada from "../candidato/contacto/ModalAgendarLlamada.vue";
+import ModalFechaFinReunion from "@/modules/clients/components/oportunidad/atencion/ModalFechaFinReunion.vue";
 
 const ITEMS_POR_PAGINA = 3;
 const MENSAJES_POR_PAGINA = 2;
@@ -33,7 +35,9 @@ export default defineComponent({
     ModalReprogramar,
     ModalDesistir,
     ModalAgendarReu,
+    ModalAgendarLlamada,
     ModalLlamada,
+    ModalFechaFinReunion
   },
   props: {
     idLead: {
@@ -50,7 +54,22 @@ export default defineComponent({
     const etapaActualRealizada = ref<boolean>(false);
     const ETAPAS_BLOQUEO_TOTAL = [8];
     const ETAPAS_BLOQUEO_SI_REALIZADA = [7];
+    const modalFechaFinAbierto = ref(false);
 
+    const idActividadActual = computed<number | null>(() => {
+      const id = (reunion.reunion.value as any)?.id_actividad;
+      return id ? Number(id) : null;
+    });
+
+    function abrirModalFechaFin() {
+      modalFechaFinAbierto.value = true;
+    }
+    function cerrarModalFechaFin() {
+      modalFechaFinAbierto.value = false;
+    }
+    async function onFechaFinGuardada() {
+      await Promise.all([reunion.cargarReunion(), reunion.cargarHistorialReuniones()]);
+    }
     const etapaBloqueada = computed(() => {
       const etapa = Number(etapaActual.value);
       if (ETAPAS_BLOQUEO_TOTAL.includes(etapa)) return true;
@@ -505,7 +524,16 @@ export default defineComponent({
       return estado !== 14; // Se puede marcar como realizada si NO está en estado 14
     });
 
+    // Datos para el modal de llamada (null si no hay información)
+    const nombreClienteLlamada = computed(() => {
+      const valor = reunion.actividadCliente.value;
+      return valor && valor !== "Sin información" ? valor : null;
+    });
 
+    const nombreProyectoLlamada = computed(() => {
+      const valor = reunion.proyecto.value;
+      return valor && valor !== "Sin información" ? valor : null;
+    });
     const puedeContactar = computed(() => authStore.isAgent);
 
     // ---------- Modal de evidencia (audio / imagen / pdf) ----------
@@ -600,7 +628,23 @@ export default defineComponent({
       const s = Math.floor(seconds % 60);
       return `${m}:${s.toString().padStart(2, '0')}`;
     }
+    // ---------- Agendar llamada ----------
+    const modalAgendarLlamadaAbierto = ref(false);
 
+    function abrirModalAgendarLlamada() {
+      modalAgendarLlamadaAbierto.value = true;
+    }
+
+    function cerrarModalAgendarLlamada() {
+      modalAgendarLlamadaAbierto.value = false;
+    }
+
+    async function onLlamadaAgendada() {
+      // A diferencia de la reunión, NO emite "etapa-finalizada":
+      // agendar una llamada no cambia la etapa del lead.
+      cerrarModalAgendarLlamada();
+
+    }
 
     onUnmounted(() => {
       if (eventSource.value) {
@@ -626,7 +670,11 @@ export default defineComponent({
       abrirModalReunion,
       cerrarModalReunion,
       onReunionAgendada,
-
+      modalFechaFinAbierto,
+      idActividadActual,
+      abrirModalFechaFin,
+      cerrarModalFechaFin,
+      onFechaFinGuardada,
       abrirModalWhatsapp,
       cerrarModalWhatsapp,
       modalWhatsappAbierto,
@@ -648,11 +696,16 @@ export default defineComponent({
       numeroDestino,
       duracionSegundos,
       cargandoTelefono,
+      nombreClienteLlamada,
+      nombreProyectoLlamada,
 
       pasandoNegociacion,
       errorPasarNegociacion,
       pasarANegociacion,
-
+      modalAgendarLlamadaAbierto,   // 👈 nuevo
+      abrirModalAgendarLlamada,     // 👈 nuevo
+      cerrarModalAgendarLlamada,    // 👈 nuevo
+      onLlamadaAgendada,            // 👈 nuevo
       paginaActualReuniones,
       totalPaginasReuniones,
       reunionesPaginadas,

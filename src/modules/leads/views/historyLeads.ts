@@ -5,11 +5,11 @@ import { useAuthStore } from '@/modules/auth/stores/auth.store';
 import { useRouter } from 'vue-router';
 import type {
   ILeadPorEtapaActual,
-
 } from '../interfaces/lead.interface';
 
 import {
   obtenerLeadsPorEtapaActual,
+  exportarCierres,
 } from '../actions/lead.action';
 import type { IListarAsesoresResponse } from '@/modules/clients/interfaces/clients.interface';
 import { listarAsesores } from '@/modules/clients/actions/clients.action';
@@ -18,6 +18,7 @@ export default defineComponent({
   setup() {
     const toast = useToast();
     const authStore = useAuthStore();
+    const router = useRouter();
 
     const leads = ref<ILeadPorEtapaActual[]>([]);
     const asesores = ref<IListarAsesoresResponse[]>([]);
@@ -28,16 +29,20 @@ export default defineComponent({
     const reabriendoId = ref<number | null>(null);
 
     // =========================================================
+    // NAVEGACIÓN
+    // =========================================================
+
+    const verLead = (idLead: number) => {
+      router.push({
+        name: 'client-details',
+        params: { id: idLead },
+      });
+    };
+
+    // =========================================================
     // FILTROS
     // =========================================================
-const router = useRouter();
 
-const verLead = (idLead: number) => {
-  router.push({
-    name: 'client-details',
-    params: { id: idLead },
-  });
-};
     const idAsesorSeleccionado = ref<number | undefined>(undefined);
 
     const fechaInicio = ref<string>('');
@@ -51,6 +56,138 @@ const verLead = (idLead: number) => {
     // Admin y cualquier otro rol pueden seleccionar asesor.
     const puedeFiltrarPorAsesor = !authStore.isAgent;
 
+    // =========================================================
+    // EXPORTAR EXCEL (MODAL)
+    // =========================================================
+
+    const mostrarModalExportar = ref(false);
+    const exportando = ref(false);
+
+    const exportIdAsesor = ref<number | undefined>(undefined);
+    const exportFechaInicio = ref<string>('');
+    const exportFechaFin = ref<string>('');
+
+    function abrirModalExportar() {
+      // Se precargan los filtros actuales de la pantalla
+      exportIdAsesor.value = idAsesorSeleccionado.value;
+      exportFechaInicio.value = fechaInicio.value;
+      exportFechaFin.value = fechaFin.value;
+
+      mostrarModalExportar.value = true;
+    }
+
+    function cerrarModalExportar() {
+      if (exportando.value) return;
+
+      mostrarModalExportar.value = false;
+    }
+
+    function formatearNombreArchivo(): string {
+      const hoy = new Date();
+
+      const yyyy = hoy.getFullYear();
+      const mm = String(hoy.getMonth() + 1).padStart(2, '0');
+      const dd = String(hoy.getDate()).padStart(2, '0');
+
+      return `cierres_${yyyy}-${mm}-${dd}.xlsx`;
+    }
+    async function exportarExcel() {
+      if (
+        exportFechaInicio.value &&
+        exportFechaFin.value &&
+        exportFechaInicio.value > exportFechaFin.value
+      ) {
+        toast.warning(
+          'La fecha de inicio no puede ser mayor a la fecha fin'
+        );
+        return;
+      }
+
+      exportando.value = true;
+
+      try {
+        const idAsesor = authStore.isAgent
+          ? authStore.idEmploye
+          : exportIdAsesor.value;
+
+        const cierres = await exportarCierres(
+          exportFechaInicio.value || undefined,
+          exportFechaFin.value || undefined,
+          idAsesor
+        );
+
+        if (!cierres || cierres.length === 0) {
+          toast.info('No hay cierres para los filtros seleccionados');
+          return;
+        }
+
+        // Import dinámico: solo se descarga cuando se exporta
+        const modulo: any = await import('xlsx-js-style');
+        const XLSX = modulo.default ?? modulo;
+
+        const filas = cierres.map((c) => ({
+          'Fecha ingreso': c.fecha_ingreso ?? '',
+          'Nombre': c.nombre ?? '',
+          'DNI': c.dni ?? '',
+          'Celular': c.celular ?? '',
+          'Proyecto': c.proyecto ?? '',
+          'Asesor': c.asesor ?? '',
+          'Forma de pago': c.forma_pago ?? '',
+          'Fuente': c.fuente ?? '',
+          'Fecha de cierre': c.fecha_cierre ?? '',
+        }));
+
+        const hoja = XLSX.utils.json_to_sheet(filas);
+
+        // Ancho de columnas
+        hoja['!cols'] = [
+          { wch: 16 }, // Fecha ingreso
+          { wch: 32 }, // Nombre
+          { wch: 14 }, // DNI
+          { wch: 14 }, // Celular
+          { wch: 26 }, // Proyecto
+          { wch: 26 }, // Asesor
+          { wch: 18 }, // Forma de pago
+          { wch: 18 }, // Fuente
+          { wch: 16 }, // Fecha de cierre
+        ];
+
+        // Alto de la fila del encabezado
+        hoja['!rows'] = [{ hpt: 24 }];
+
+        // Encabezado: fondo negro y letras blancas
+        const totalColumnas = Object.keys(filas[0]).length;
+
+        for (let col = 0; col < totalColumnas; col++) {
+          const direccion = XLSX.utils.encode_cell({ r: 0, c: col });
+
+          if (!hoja[direccion]) continue;
+
+          hoja[direccion].s = {
+            fill: { patternType: 'solid', fgColor: { rgb: '000000' } },
+            font: { bold: true, color: { rgb: 'FFFFFF' } },
+            alignment: { horizontal: 'center', vertical: 'center' },
+          };
+        }
+
+        const libro = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(libro, hoja, 'Cierres');
+
+        XLSX.writeFile(libro, formatearNombreArchivo());
+
+        toast.success('Excel exportado correctamente');
+
+        mostrarModalExportar.value = false;
+      } catch (error: any) {
+        console.error('Error exportando cierres', error);
+
+        toast.error(
+          error.message ?? 'No se pudo exportar el Excel'
+        );
+      } finally {
+        exportando.value = false;
+      }
+    }
     // =========================================================
     // INICIALES
     // =========================================================
@@ -182,7 +319,7 @@ const verLead = (idLead: number) => {
 
       leads,
       asesores,
-verLead,
+      verLead,
       cargandoLeads,
       cargandoAsesores,
       reabriendoId,
@@ -192,6 +329,16 @@ verLead,
       idAsesorSeleccionado,
       fechaInicio,
       fechaFin,
+
+      // Exportar
+      mostrarModalExportar,
+      exportando,
+      exportIdAsesor,
+      exportFechaInicio,
+      exportFechaFin,
+      abrirModalExportar,
+      cerrarModalExportar,
+      exportarExcel,
 
       obtenerIniciales,
 

@@ -1,4 +1,3 @@
-
 import { defineComponent, ref, reactive, onMounted } from 'vue';
 import { useToast } from 'vue-toastification';
 import { useAuthStore } from '@/modules/auth/stores/auth.store';
@@ -10,16 +9,11 @@ const ID_LISTADO_TIPO_ACTIVIDAD = 4;
 const ID_LISTADO_PLATAFORMAS = 9;
 
 export default defineComponent({
-
   props: {
-    visible: {
-      type: Boolean,
-      required: true,
-    },
-    idLead: {
-      type: Number,
-      required: true,
-    },
+    visible: { type: Boolean, required: true },
+    idLead: { type: Number, required: true },
+    nombreCliente: { type: String, default: null },
+    nombreProyecto: { type: String, default: null },
   },
   emits: ["close", "reunion-agendada"],
   setup(props, { emit }) {
@@ -58,18 +52,20 @@ export default defineComponent({
       try {
         opcionesTipoPla.value = await listarOpciones(ID_LISTADO_PLATAFORMAS);
       } catch (error: any) {
-        toast.error(error.message ?? "Error al listar tipos de actividad.");
+        toast.error(error.message ?? "Error al listar plataformas.");
       } finally {
         cargandoOpciones.value = false;
       }
     };
+
     const onCambioPlataforma = () => {
       if (plataformaSeleccionada.value === OTROS_VALUE) {
-        form.lugar_plataforma = ""; // limpiamos para que el usuario escriba
+        form.lugar_plataforma = "";
       } else {
         form.lugar_plataforma = plataformaSeleccionada.value ?? "";
       }
     };
+
     const limpiarFormulario = () => {
       form.idTipoActividad = null;
       form.titulo = "";
@@ -77,7 +73,7 @@ export default defineComponent({
       form.lugar_plataforma = "";
       form.fecha = "";
       form.hora = "";
-      plataformaSeleccionada.value = null; 
+      plataformaSeleccionada.value = null;
     };
 
     const cerrar = () => {
@@ -113,6 +109,11 @@ export default defineComponent({
 
       const idEmpleado = authStore.idEmploye;
 
+      // Nombre real del tipo elegido (Visita, Videollamada, ...)
+      const tipoSeleccionado = opcionesTipoActividad.value.find(
+        (o) => o.id === form.idTipoActividad
+      );
+
       guardando.value = true;
       try {
         const respuesta = await agendarReunionAtencion({
@@ -125,6 +126,9 @@ export default defineComponent({
           fecha: form.fecha,
           hora: form.hora,
           idUsuarioCreacion: idEmpleado,
+          tipo_actividad_nombre: tipoSeleccionado?.nombre ?? null,
+          nombre_cliente: props.nombreCliente,
+          nombre_proyecto: props.nombreProyecto,
         });
 
         toast.success(respuesta.detalle ?? "Reunión agendada con éxito.");
@@ -153,8 +157,8 @@ export default defineComponent({
       form,
       cerrar,
       confirmar,
-      plataformaSeleccionada, 
-      onCambioPlataforma,     
+      plataformaSeleccionada,
+      onCambioPlataforma,
       OTROS_VALUE,
     };
   },

@@ -64,6 +64,85 @@ export const contarLeadsPorEtapa = async ({
 
 
 // ============================================================
+// LEADS POR SEMANA (RYR) - lunes a domingo
+// ============================================================
+export interface ILeadsSemanalFila {
+    semana_inicio: string;
+    semana_fin: string;
+    es_total: boolean;
+    fecha: string | null;
+
+    central: number;
+    moratta: number;
+    origen: number;
+    lumina: number;
+    cascanueces: number;
+    sienna: number;
+    todos: number;
+    eleva: number;
+    innova: number;
+    vivalia: number;
+
+    total_dia: number;
+}
+
+export interface ILeadsSemana {
+    semana_inicio: string;
+    semana_fin: string;
+    dias: ILeadsSemanalFila[];
+    total: ILeadsSemanalFila;
+}
+
+// ============================================================
+// LEADS POR SEMANA (RYR) - lunes a domingo
+// ============================================================
+
+export const obtenerLeadsSemanalRyr = async ({
+  fechaInicio,
+  fechaFin,
+  idAsesor,
+  idsProyecto,
+}: {
+  fechaInicio: string;
+  fechaFin: string;
+  idAsesor?: number | null;
+  idsProyecto?: number[];
+}): Promise<ILeadsSemana[]> => {
+  try {
+    const params: Record<string, string | number> = {
+      fecha_inicio: fechaInicio,
+      fecha_fin: fechaFin,
+    };
+
+    if (idAsesor !== undefined && idAsesor !== null) {
+      params.id_asesor = idAsesor;
+    }
+
+    if (idsProyecto && idsProyecto.length > 0) {
+      params.ids_proyecto = JSON.stringify(idsProyecto);
+    }
+
+    const { data } = await automatizateApiNest.get<ILeadsSemana[]>(
+      '/lead/semanal-ryr',
+      { params },
+    );
+
+    return data;
+  } catch (error) {
+    if (isAxiosError(error)) {
+      throw new Error(
+        error.response?.data?.message ??
+          'Error al obtener los leads semanales.',
+      );
+    }
+
+    throw error;
+  }
+};
+
+
+
+// ============================================================
 // CONTAR TOTAL DE DESISTIMIENTOS (ETAPAS 3 Y 8)
 // ============================================================
 export const contarTotalDesistimientos = async ({

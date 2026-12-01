@@ -12,19 +12,21 @@
                             class="absolute w-24 h-24 rounded-full bg-[#2d8c4a]/30 animate-ping"></span>
                         <span
                             class="relative w-24 h-24 rounded-full bg-slate-700 flex items-center justify-center text-2xl font-semibold">
-                            CL
+                            {{ iniciales }}
                         </span>
                     </div>
 
                     <div class="text-center">
-                        <p class="text-base font-semibold">Cliente</p>
-                        <p class="text-lg font-mono text-emerald-400">{{ numeroDestino || "---" }}</p>
+                        <p class="text-base font-semibold capitalize">{{ nombreCliente || "Cliente" }}</p>
+                        <p v-if="nombreProyecto" class="text-xs text-slate-400 uppercase tracking-wide mt-0.5">
+                            {{ nombreProyecto }}
+                        </p>
+                        <p class="text-lg font-mono text-emerald-400 mt-1">{{ numeroDestino || "---" }}</p>
                         <p class="text-sm text-slate-400 mt-1">
                             <span v-if="estadoLlamada === 'calling'">Llamando...</span>
                             <span v-else-if="estadoLlamada === 'ringing'">Timbrando...</span>
                             <span v-else-if="estadoLlamada === 'in-call'">{{ tiempoFormato }}</span>
                             <span v-else-if="estadoLlamada === 'no-answer'">No contestó</span>
-                          
                         </p>
                     </div>
                 </div>
@@ -48,8 +50,6 @@
                                 <path v-if="micSilenciado" d="M4 4l16 16" />
                             </svg>
                         </button>
-
-          
                     </div>
 
                     <!-- Botón Colgar -->
@@ -79,6 +79,8 @@ import { computed } from "vue";
 interface Props {
     visible: boolean;
     numeroDestino: string;
+    nombreCliente?: string | null;
+    nombreProyecto?: string | null;
     estadoLlamada: string;
     duracionSegundos: number;
     llamadaActiva: boolean;
@@ -89,6 +91,8 @@ interface Props {
 const props = withDefaults(defineProps<Props>(), {
     visible: false,
     numeroDestino: "",
+    nombreCliente: null,
+    nombreProyecto: null,
     estadoLlamada: "idle",
     duracionSegundos: 0,
     llamadaActiva: false,
@@ -101,6 +105,14 @@ defineEmits<{
     "toggle-mic": [];
     "toggle-speaker": [];
 }>();
+
+// Iniciales del cliente para el avatar
+const iniciales = computed(() => {
+    const nombre = (props.nombreCliente ?? "").trim();
+    if (!nombre) return "CL";
+    const partes = nombre.split(/\s+/);
+    return (partes[0][0] + (partes[1]?.[0] ?? "")).toUpperCase();
+});
 
 // Tiempo formateado (mm:ss)
 const tiempoFormato = computed(() => {

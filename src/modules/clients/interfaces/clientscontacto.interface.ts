@@ -4,6 +4,8 @@ export interface IEstadoContactoLeadResponse {
   fecha_primer_contacto: string | null;
   hora_primer_contacto: string | null;
   tiempo_contacto: string | null;
+  nombre_cliente: string | null;
+  nombre_proyecto: string | null;
   estado: boolean;
   telefono: number
   mensaje: string;

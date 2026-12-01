@@ -47,14 +47,9 @@
         </div>
 
         <!-- Card: Historial de estados (posee toda la lógica de fetch de historial) -->
-      <ClientsContactoHistorial
-  v-if="idEstadoContacto"
-  ref="historialRef"
-  :id-lead="idLead"
-  :id-estado-contacto="idEstadoContacto"
-  :id-etapa="idEtapa"
-  @total-actualizado="onTotalHistorialActualizado"
-/>
+        <ClientsContactoHistorial v-if="idEstadoContacto" ref="historialRef" :id-lead="idLead"
+            :id-estado-contacto="idEstadoContacto" :id-etapa="idEtapa"
+            @total-actualizado="onTotalHistorialActualizado" />
 
         <!-- Card: Historial de mensajes -->
         <div class="bg-white border border-slate-200 rounded-2xl shadow-sm">
@@ -170,6 +165,7 @@
                         </svg>
                         {{ cargandoTelefono ? 'Conectando...' : 'Llamada' }}
                     </button>
+                   
                 </div>
                 <div class="flex flex-wrap gap-2 sm:justify-end">
 
@@ -198,7 +194,14 @@
                         Agendar reunión
 
                     </button>
-
+<button v-if="puedeContactar" @click="abrirModalAgendarLlamada" :disabled="!puedeInteractuar"
+    class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-white border border-slate-200 hover:border-slate-300 text-slate-700 text-sm font-semibold transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-4 h-4">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 7v5l3 2" />
+    </svg>
+    Agendar llamada
+</button>
                 </div>
             </div>
         </div>
@@ -208,14 +211,19 @@
             @close="cerrarModalWhatsapp" @guardar="onGuardarWhatsapp" />
         <ModalEvidenciaGmail v-if="idEstadoContacto" :visible="modalEmailAbierto" :id-estado-contacto="idEstadoContacto"
             @close="cerrarModalEmail" @guardar="onGuardarEmail" />
-      <ModalLlamada v-if="modalLlamadaAbierto" :visible="modalLlamadaAbierto" :numero-destino="numeroDestino"
-    :estado-llamada="estadoLlamada" :duracion-segundos="duracionSegundos" :llamada-activa="llamadaActiva"
-    :mic-silenciado="micSilenciado"
-    @close="cerrarModalLlamada" @hangup="cerrarModalLlamada" @toggle-mic="toggleMic" />
+        <ModalLlamada v-if="modalLlamadaAbierto" :visible="modalLlamadaAbierto" :numero-destino="numeroDestino"
+            :nombre-cliente="nombreCliente" :nombre-proyecto="nombreProyecto" :estado-llamada="estadoLlamada"
+            :duracion-segundos="duracionSegundos" :llamada-activa="llamadaActiva" :mic-silenciado="micSilenciado"
+            @close="cerrarModalLlamada" @hangup="cerrarModalLlamada" @toggle-mic="toggleMic" />
         <ModalMotivoDesistio :visible="modalDesistioAbierto" @close="cerrarModalDesistio"
             @confirmar="onConfirmarDesistio" />
-        <ModalAgendarReu :visible="modalAgendarReunionAbierto" :id-lead="idLead" @close="cerrarModalAgendarReunion"
-            @reunion-agendada="onReunionAgendada" />
+<ModalAgendarReu :visible="modalAgendarReunionAbierto" :id-lead="idLead"
+    :nombre-cliente="nombreCliente" :nombre-proyecto="nombreProyecto"
+    @close="cerrarModalAgendarReunion" @reunion-agendada="onReunionAgendada" />
+    
+            <ModalAgendarLlamada :visible="modalAgendarLlamadaAbierto" :id-lead="idLead"
+    :nombre-cliente="nombreCliente" :nombre-proyecto="nombreProyecto"
+    @close="cerrarModalAgendarLlamada" @llamada-agendada="onLlamadaAgendada" />
     </div>
 </template>
 

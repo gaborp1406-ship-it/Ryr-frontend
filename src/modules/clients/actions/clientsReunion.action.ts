@@ -33,6 +33,54 @@ export const agendarReunion = async (
 
 };
 
+export interface IAgendarLlamadaRequest {
+  idAsesor: number;
+  idLead: number;
+  idTipoActividad: number;
+  titulo: string;
+  descripcion: string;
+  fecha: string;            // YYYY-MM-DD
+  hora: string;             // HH:mm
+  idUsuarioCreacion: number;
+  lugar_plataforma: string;
+  nombre_cliente?: string | null;
+  nombre_proyecto?: string | null;
+}
+
+export interface IAgendarLlamadaResponse {
+  id: number | string;
+  estado: number;
+  detalle: string;
+}
+
+export const agendarLlamada = async (
+  payload: IAgendarLlamadaRequest
+): Promise<IAgendarLlamadaResponse> => {
+
+  try {
+
+    const { data } = await automatizateApiNest.post(
+      "/lead/agendar-llamada",
+      payload
+    );
+
+    return data;
+
+  } catch (error) {
+
+    if (isAxiosError(error)) {
+
+      throw new Error(
+        error.response?.data?.message ??
+        "Error al agendar llamada."
+      );
+
+    }
+
+    throw error;
+  }
+
+};
 
 export const agendarReunionAtencion = async (
   payload: IAgendarReunionRequest
@@ -62,7 +110,21 @@ export const agendarReunionAtencion = async (
   }
 
 };
-
+export const registrarFinActividad = async (payload: {
+  idActividad: number;
+  fecha: string;   // YYYY-MM-DD
+  hora: string;    // HH:mm
+}): Promise<{ ok: boolean; detalle: string }> => {
+  try {
+    const { data } = await automatizateApiNest.post("/lead/registrar-fin-actividad", payload);
+    return data;
+  } catch (error) {
+    if (isAxiosError(error)) {
+      throw new Error(error.response?.data?.message ?? "Error al registrar la fecha de fin.");
+    }
+    throw error;
+  }
+};
 
 export const obtenerInfoAgendarReuLead = async (
   idLead: number

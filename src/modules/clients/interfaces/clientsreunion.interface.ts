@@ -14,7 +14,9 @@ export interface IAgendarReunionRequest {
   fecha: string;
 
   hora: string;
-
+tipo_actividad_nombre?: string | null;
+nombre_cliente?: string | null;
+nombre_proyecto?: string | null;
   idUsuarioCreacion: number;
   lugar_plataforma: string;
 

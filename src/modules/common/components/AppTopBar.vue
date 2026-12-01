@@ -44,7 +44,7 @@
         </span>
         <span class="profile-menu__name">{{ authStore.username }}</span>
       </a>
-
+      <RecordatoriosBell v-if="!authStore.isSuper" />
       <div v-if="!authStore.isSuper" class="notif-bell" ref="notifRef">
         <button type="button" class="notif-bell__trigger" @click="toggleNotificaciones"
           aria-label="Notificaciones de leads">
@@ -74,15 +74,18 @@
               <li v-for="notif in notificaciones" :key="notif.id" class="notif-bell__item"
                 :class="{ 'is-unread': !notif.leida }" @click="abrirNotificacion(notif)">
                 <span class="notif-bell__dot"></span>
-                <div class="notif-bell__content">
-                  <p class="notif-bell__title">{{ notif.titulo }}</p>
-                  <p class="notif-bell__msg">{{ notif.mensaje }}</p>
+              <div class="notif-bell__content">
+  <div class="notif-bell__top">
+    <p class="notif-bell__title">{{ notif.titulo }}</p>
+    <span class="notif-bell__time">{{ formatHoraNotificacion(notif.fecha_creacion) }}</span>
+  </div>
+  <p class="notif-bell__msg">{{ notif.mensaje }}</p>
 
-                  <button v-if="esDerivable(notif)" type="button" class="notif-bell__derive"
-                    :disabled="derivandoId !== null" @click="derivarNotificacion(notif, $event)">
-                    {{ derivandoId === notif.id ? 'Derivando...' : 'Derivar lead' }}
-                  </button>
-                </div>
+  <button v-if="esDerivable(notif)" type="button" class="notif-bell__derive"
+    :disabled="derivandoId !== null" @click="derivarNotificacion(notif, $event)">
+    {{ derivandoId === notif.id ? 'Derivando...' : 'Derivar lead' }}
+  </button>
+</div>
 
                 <button type="button" class="notif-bell__delete" @click="borrarNotificacion(notif, $event)"
                   aria-label="Eliminar notificación" :disabled="isDeletingNotif">
@@ -150,6 +153,7 @@ import {
   type INotificacion,
 } from '@/modules/leads/actions/notificaciones.action';
 
+import RecordatoriosBell from '@/modules/recordatorios/components/RecordatoriosBell.vue';
 interface Parametros {
   title: string;
 }
@@ -226,6 +230,48 @@ function reproducirSonido() {
   });
 }
 
+
+/**
+ * Hoy:    "3:45 p. m."
+ * Ayer:   "Ayer · 3:45 p. m."
+ * Antes:  "27/11/2026 · 3:45 p. m."
+ */
+function formatHoraNotificacion(valor: string | null | undefined): string {
+  if (!valor) return '';
+
+  let anio: number, mes: number, dia: number, horas: number, minutos: number;
+
+  // Con zona (la que llega por socket, ISO con "Z"): se convierte a hora de Lima
+  if (/[zZ]$|[+-]\d{2}:?\d{2}$/.test(valor)) {
+    const partes = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'America/Lima',
+      year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+    }).formatToParts(new Date(valor));
+    const get = (t: string) => Number(partes.find((p) => p.type === t)?.value);
+    anio = get('year'); mes = get('month'); dia = get('day');
+    horas = get('hour'); minutos = get('minute');
+  } else {
+    // Sin zona (listado desde la BD): ya está en hora de Lima
+    const m = valor.match(/^(\d{4})-(\d{2})-(\d{2})[T\s](\d{2}):(\d{2})/);
+    if (!m) return valor;
+    anio = Number(m[1]); mes = Number(m[2]); dia = Number(m[3]);
+    horas = Number(m[4]); minutos = Number(m[5]);
+  }
+
+  const hora12 = horas % 12 || 12;
+  const periodo = horas >= 12 ? 'p. m.' : 'a. m.';
+  const hora = `${hora12}:${String(minutos).padStart(2, '0')} ${periodo}`;
+
+  const fmt = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: 'America/Lima' });
+  const hoy = new Date();
+  const ayer = new Date(hoy.getTime() - 24 * 60 * 60 * 1000);
+  const fechaNotif = `${anio}-${String(mes).padStart(2, '0')}-${String(dia).padStart(2, '0')}`;
+
+  if (fechaNotif === fmt(hoy)) return hora;
+  if (fechaNotif === fmt(ayer)) return `Ayer · ${hora}`;
+  return `${String(dia).padStart(2, '0')}/${String(mes).padStart(2, '0')}/${anio} · ${hora}`;
+}
 /**
  * Cierra el panel de notificaciones si haces clic afuera
  */
@@ -527,6 +573,25 @@ onBeforeUnmount(() => {
   transition: background .18s ease;
 }
 
+
+.notif-bell__top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.notif-bell__time {
+  flex-shrink: 0;
+  font-size: .68rem;
+  font-weight: 500;
+  color: #9ca3af;
+  white-space: nowrap;
+}
+
+.notif-bell__item.is-unread .notif-bell__time {
+  color: #2d8c4a;
+}
 .notif-bell__trigger:hover {
   background: #f3f4f6;
 }

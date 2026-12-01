@@ -89,7 +89,10 @@
             <p class="text-[11px] font-medium text-slate-400 uppercase tracking-wide mb-1">Hora</p>
             <p class="text-sm font-semibold text-slate-800">{{ actividadHora }}</p>
           </div>
-
+          <div>
+            <p class="text-[11px] font-medium text-slate-400 uppercase tracking-wide mb-1">Fin de la reunión</p>
+            <p class="text-sm font-semibold text-slate-800">{{ actividadFechaFin }}</p>
+          </div>
           <div v-if="actividadDescripcion" class="md:col-span-3">
             <p class="text-[11px] font-medium text-slate-400 uppercase tracking-wide mb-1">Descripción</p>
             <p class="text-sm font-semibold text-slate-800">{{ actividadDescripcion }}</p>
@@ -126,6 +129,14 @@
                 <span class="hidden sm:inline">Llamada</span>
               </button>
 
+              <button v-if="puedeContactar" @click="abrirModalAgendarLlamada" :disabled="!puedeInteractuar"
+                class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-white border border-slate-200 hover:border-slate-300 text-slate-700 text-sm font-semibold transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-4 h-4">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 7v5l3 2" />
+                </svg>
+                Agendar llamada
+              </button>
               <div class="hidden sm:block w-px h-6 bg-slate-200"></div>
             </div>
 
@@ -139,7 +150,15 @@
                 </svg>
                 <span class="hidden sm:inline">Reprogramar</span>
               </button>
-
+              <button v-if="puedeContactar" @click="abrirModalFechaFin"
+                :disabled="!puedeInteractuar || !idActividadActual"
+                class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-white border border-slate-200 hover:border-emerald-300 hover:bg-emerald-50 text-slate-700 text-sm font-semibold transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:border-slate-200">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-4 h-4">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 7v5l3 3" />
+                </svg>
+                <span class="hidden sm:inline">Fin reunión</span>
+              </button>
               <button v-if="puedeNegociar && puedeContactar" @click="desistimiento.abrir()"
                 :disabled="!puedeInteractuar"
                 class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-white border border-slate-200 hover:border-rose-300 hover:bg-rose-50 text-slate-700 text-sm font-semibold transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:border-slate-200">
@@ -287,7 +306,13 @@
               <div class="min-w-0">
                 <p class="text-sm font-semibold text-slate-800 truncate">{{ r.tipo_actividad }}</p>
                 <p class="text-xs text-slate-500 truncate">{{ r.titulo }}</p>
-                <p class="text-xs text-slate-400 mt-0.5">{{ r.fecha }} · {{ r.hora }}</p>
+                <p class="text-xs text-slate-400 mt-0.5">
+                  <span class="font-medium text-slate-500">Inicio:</span> {{ r.fecha }} · {{ r.hora }}
+                </p>
+                <p class="text-xs mt-0.5" :class="r.fecha_fin ? 'text-slate-400' : 'text-slate-300 italic'">
+                  <span class="font-medium" :class="r.fecha_fin ? 'text-slate-500' : ''">Fin:</span>
+                  {{ r.fecha_fin ? `${r.fecha_fin} · ${r.hora_fin ?? ''}` : 'Sin registrar' }}
+                </p>
               </div>
             </div>
             <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full whitespace-nowrap shrink-0"
@@ -329,75 +354,75 @@
     </div>
 
     <!-- Historial de comentarios -->
-<div class="bg-white border border-slate-200 rounded-2xl shadow-sm">
-  <div class="flex items-center gap-2 px-6 py-5 border-b border-slate-100">
-    <span class="w-1.5 h-1.5 rounded-full bg-[#2d8c4a]"></span>
-    <h2 class="text-sm font-semibold text-slate-900 uppercase tracking-wide">
-      Historial de comentarios
-    </h2>
-  </div>
-
-  <div class="px-6 py-6 space-y-3">
-    <textarea v-model="nuevoMensaje" rows="4" placeholder="Escribe un mensaje..."
-      :disabled="enviandoMensaje || !puedeInteractuar || !idEstadoReunion"
-      class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-300 resize-none disabled:opacity-60 disabled:cursor-not-allowed"></textarea>
-    <div class="flex justify-end">
-      <button v-if="puedeContactar" @click="enviarMensaje"
-        :disabled="enviandoMensaje || !nuevoMensaje.trim() || !puedeInteractuar || !idEstadoReunion"
-        class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed">
-        <svg v-if="enviandoMensaje" class="animate-spin h-4 w-4 text-white" viewBox="0 0 24 24" fill="none">
-          <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" />
-          <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-        </svg>
-        {{ enviandoMensaje ? 'Guardando...' : 'Guardar' }}
-      </button>
-    </div>
-  </div>
-
-  <div class="border-t border-slate-100 px-6 py-6">
-    <div v-if="cargandoHistorialMensajes" class="flex items-center justify-center gap-2 py-6">
-      <svg class="animate-spin h-5 w-5 text-slate-400" viewBox="0 0 24 24" fill="none">
-        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" />
-        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-      </svg>
-      <span class="text-sm text-slate-400 font-medium">Cargando mensajes...</span>
-    </div>
-
-    <div v-else-if="historialMensajes.length === 0" class="text-center py-6">
-      <p class="text-sm text-slate-400 font-medium">Aún no hay mensajes registrados.</p>
-    </div>
-
-    <div v-else class="space-y-3">
-      <div v-for="item in mensajesPaginados" :key="item.id"
-        class="bg-slate-50 border border-slate-100 rounded-lg px-4 py-3">
-        <p class="text-sm text-slate-800 whitespace-pre-line">{{ item.mensaje }}</p>
-        <p class="text-[11px] font-medium text-slate-400 uppercase tracking-wide mt-2">
-          {{ formatFechaHoraCompleta(item.fecha_creacion) }}
-        </p>
+    <div class="bg-white border border-slate-200 rounded-2xl shadow-sm">
+      <div class="flex items-center gap-2 px-6 py-5 border-b border-slate-100">
+        <span class="w-1.5 h-1.5 rounded-full bg-[#2d8c4a]"></span>
+        <h2 class="text-sm font-semibold text-slate-900 uppercase tracking-wide">
+          Historial de comentarios
+        </h2>
       </div>
 
-      <div v-if="totalPaginasMensajes > 1" class="flex items-center justify-between pt-2">
-        <button @click="irPaginaMensajesAnterior" :disabled="paginaMensajes === 1"
-          class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-slate-300 text-slate-700 text-xs font-semibold transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-3.5 h-3.5">
-            <path d="M15 18l-6-6 6-6" />
+      <div class="px-6 py-6 space-y-3">
+        <textarea v-model="nuevoMensaje" rows="4" placeholder="Escribe un mensaje..."
+          :disabled="enviandoMensaje || !puedeInteractuar || !idEstadoReunion"
+          class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-300 resize-none disabled:opacity-60 disabled:cursor-not-allowed"></textarea>
+        <div class="flex justify-end">
+          <button v-if="puedeContactar" @click="enviarMensaje"
+            :disabled="enviandoMensaje || !nuevoMensaje.trim() || !puedeInteractuar || !idEstadoReunion"
+            class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed">
+            <svg v-if="enviandoMensaje" class="animate-spin h-4 w-4 text-white" viewBox="0 0 24 24" fill="none">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" />
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+            </svg>
+            {{ enviandoMensaje ? 'Guardando...' : 'Guardar' }}
+          </button>
+        </div>
+      </div>
+
+      <div class="border-t border-slate-100 px-6 py-6">
+        <div v-if="cargandoHistorialMensajes" class="flex items-center justify-center gap-2 py-6">
+          <svg class="animate-spin h-5 w-5 text-slate-400" viewBox="0 0 24 24" fill="none">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" />
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
           </svg>
-          Anterior
-        </button>
-        <span class="text-xs font-medium text-slate-400">
-          Página {{ paginaMensajes }} de {{ totalPaginasMensajes }}
-        </span>
-        <button @click="irPaginaMensajesSiguiente" :disabled="paginaMensajes === totalPaginasMensajes"
-          class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-slate-300 text-slate-700 text-xs font-semibold transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed">
-          Siguiente
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-3.5 h-3.5">
-            <path d="M9 18l6-6-6-6" />
-          </svg>
-        </button>
+          <span class="text-sm text-slate-400 font-medium">Cargando mensajes...</span>
+        </div>
+
+        <div v-else-if="historialMensajes.length === 0" class="text-center py-6">
+          <p class="text-sm text-slate-400 font-medium">Aún no hay mensajes registrados.</p>
+        </div>
+
+        <div v-else class="space-y-3">
+          <div v-for="item in mensajesPaginados" :key="item.id"
+            class="bg-slate-50 border border-slate-100 rounded-lg px-4 py-3">
+            <p class="text-sm text-slate-800 whitespace-pre-line">{{ item.mensaje }}</p>
+            <p class="text-[11px] font-medium text-slate-400 uppercase tracking-wide mt-2">
+              {{ formatFechaHoraCompleta(item.fecha_creacion) }}
+            </p>
+          </div>
+
+          <div v-if="totalPaginasMensajes > 1" class="flex items-center justify-between pt-2">
+            <button @click="irPaginaMensajesAnterior" :disabled="paginaMensajes === 1"
+              class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-slate-300 text-slate-700 text-xs font-semibold transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-3.5 h-3.5">
+                <path d="M15 18l-6-6 6-6" />
+              </svg>
+              Anterior
+            </button>
+            <span class="text-xs font-medium text-slate-400">
+              Página {{ paginaMensajes }} de {{ totalPaginasMensajes }}
+            </span>
+            <button @click="irPaginaMensajesSiguiente" :disabled="paginaMensajes === totalPaginasMensajes"
+              class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:border-slate-300 text-slate-700 text-xs font-semibold transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed">
+              Siguiente
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-3.5 h-3.5">
+                <path d="M9 18l6-6-6-6" />
+              </svg>
+            </button>
+          </div>
+        </div>
       </div>
     </div>
-  </div>
-</div>
   </div>
 
   <!-- Modales -->
@@ -416,13 +441,17 @@
 
   <ModalEvidenciaGmail :visible="modalEmailAbierto" :id-estado-reunion="idEstadoReunion" @close="cerrarModalEmail"
     @guardar="onGuardarEmail" />
-  <ModalAgendarReu :visible="modalReunionAbierto" :id-lead="Number(idLead)" @close="cerrarModalReunion"
-    @reunion-agendada="onReunionAgendada" />
+  <ModalAgendarReu :visible="modalReunionAbierto" :id-lead="Number(idLead)" :nombre-cliente="nombreClienteLlamada"
+    :nombre-proyecto="nombreProyectoLlamada" @close="cerrarModalReunion" @reunion-agendada="onReunionAgendada" />
   <ModalLlamada :visible="modalLlamadaAbierto" :estado-llamada="estadoLlamada" :llamada-activa="llamadaActiva"
-    :numero-destino="numeroDestino" :duracion-segundos="duracionSegundos" :mic-silenciado="micSilenciado"
-    :altavoz-silenciado="altavozSilenciado" @close="cerrarModalLlamada" @hangup="cerrarModalLlamada"
-    @toggle-mic="toggleMicrophone" @toggle-speaker="toggleSpeaker" />
-
+    :numero-destino="numeroDestino" :nombre-cliente="nombreClienteLlamada" :nombre-proyecto="nombreProyectoLlamada"
+    :duracion-segundos="duracionSegundos" :mic-silenciado="micSilenciado" :altavoz-silenciado="altavozSilenciado"
+    @close="cerrarModalLlamada" @hangup="cerrarModalLlamada" @toggle-mic="toggleMicrophone"
+    @toggle-speaker="toggleSpeaker" />
+  <ModalFechaFinReunion :visible="modalFechaFinAbierto" :id-actividad="idActividadActual" @close="cerrarModalFechaFin"
+    @guardado="onFechaFinGuardada" />
+  <ModalAgendarLlamada :visible="modalAgendarLlamadaAbierto" :id-lead="idLead" :nombre-cliente="nombreClienteLlamada"
+    :nombre-proyecto="nombreProyectoLlamada" @close="cerrarModalAgendarLlamada" @llamada-agendada="onLlamadaAgendada" />
   <transition>
     <div v-if="modalEvidenciaVisible" class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
       @click.self="cerrarEvidencia">
@@ -459,7 +488,7 @@
                 <div class="flex items-center gap-2 mb-1.5">
                   <span class="text-[11px] font-mono text-slate-500 tabular-nums w-9">{{
                     formatAudioTime(audioCurrentTime)
-                  }}</span>
+                    }}</span>
                   <input type="range" min="0" :max="audioDuration || 0" step="0.01" v-model.number="audioCurrentTime"
                     @input="seekAudio" class="flex-1 accent-[#2d8c4a] h-1.5 rounded-lg cursor-pointer" />
                   <span class="text-[11px] font-mono text-slate-500 tabular-nums w-9 text-right">{{

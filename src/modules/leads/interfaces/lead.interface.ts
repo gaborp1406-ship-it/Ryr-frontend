@@ -16,7 +16,17 @@ export interface IAsesor {
   cantidad_leads: string;
   ultimo_lead_asignado: string | null;
 }
-
+export interface IExportarCierre {
+  fecha_ingreso: string | null;
+  nombre: string;
+  dni: string | null;
+  celular: string | null;
+  proyecto: string | null;
+  asesor: string | null;
+  forma_pago: string | null;
+  fuente: string | null;
+  fecha_cierre: string | null;
+}
 export interface ILeadDiario {
   id: number;
   fecha: string;

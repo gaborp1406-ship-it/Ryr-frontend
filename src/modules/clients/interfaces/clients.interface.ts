@@ -1,3 +1,37 @@
+export interface IEmbudoCliente {
+  id_lead: number;
+  nombre: string;
+  dni: string | null;
+  telefono: string | null;
+  proyecto: string | null;
+  fuente: string | null;
+  tipo_credito: string | null;
+  etapa_actual: string | null;
+  estado_label: string | null;
+  ingreso: string | null;
+  primer_contacto: string | null;
+  canal_primer_contacto: string | null;
+  segundos_primer_contacto: number | null;
+  whatsapp: { fecha: string; mensaje: string | null; url: string | null }[];
+  notas: { fecha: string; mensaje: string }[];
+  reunion: {
+    fecha_hora: string; tipo: string | null; estado: string | null;
+    titulo: string | null; descripcion: string | null; realizada_fecha: string | null;
+  } | null;
+  atencion: { ultima_llamada: string | null; reuniones_historial: number };
+  negociacion: {
+    fecha: string; proforma_enviada: boolean;
+    pasos_ok: number; pasos_total: number; resultado: string | null;
+  } | null;
+  cierre: {
+    abono_inicial: boolean; firma_minuta: boolean; subida_documentos: boolean;
+    pasos_ok: number; pasos_total: number; realizado: boolean;
+    documentos: number; fecha: string | null; fecha_es_real: boolean;
+  } | null;
+  ciclo_dias: number | null;
+  desistio: { fecha: string; motivo: string | null } | null;
+}
+
 export interface IListarAsesoresResponse {
   id_asesor: number;
   nombre: string;
@@ -15,13 +49,13 @@ export interface IListarProyectoResponse {
   nombre: string;
 }
 export interface IListarAsesoresActivosResponse {
-id_trabajador: number;
-nombre: string;
-id_estado: number;
-estado_conexion: string;
-color: string;
-fecha_inicio: string;
-tiempo_en_estado: string;
+  id_trabajador: number;
+  nombre: string;
+  id_estado: number;
+  estado_conexion: string;
+  color: string;
+  fecha_inicio: string;
+  tiempo_en_estado: string;
 }
 
 
@@ -72,6 +106,10 @@ export interface IClientePotencial {
   nombre_asesor: string;
   fecha_asignacion: string;
   etapa_actual: string;
+
+  ultima_interaccion: string | null;
+  dias_sin_contacto: number | null;
+  tipo_ultima_interaccion: 'whatsapp' | 'correo' | 'llamada' | null;
 }
 
 

@@ -10,6 +10,7 @@ import type {
   IListarProyectoResponse,
 } from '../interfaces/clients.interface';
 import {
+  exportarClientesPotenciales,
   listarAsesores,
   listarAsesoresActivos,
   listarClientesPotenciales,
@@ -209,6 +210,8 @@ export default defineComponent({
       const inicio = (paginaActual.value - 1) * itemsPorPagina;
       return clientes.value.slice(inicio, inicio + itemsPorPagina);
     });
+const verEmbudo = (idLead: number) =>
+  router.push({ name: 'client-funnel', params: { id: idLead } });
 
     const paginasVisibles = computed(() => {
       const total = totalPaginas.value;
@@ -331,6 +334,123 @@ export default defineComponent({
     };
 
     // =========================================================
+    // EXPORTAR EXCEL
+    // =========================================================
+    const mostrarModalExportar = ref(false);
+    const exportando = ref(false);
+
+    // Filtros propios del modal (independientes de los filtros de la tabla)
+    const formExportar = reactive({
+      id_asesor: '' as number | '',
+      fecha_inicio: '',
+      fecha_fin: '',
+    });
+
+    const abrirExportar = () => {
+      formExportar.id_asesor = '';
+      formExportar.fecha_inicio = '';
+      formExportar.fecha_fin = '';
+      mostrarModalExportar.value = true;
+    };
+
+    const cerrarExportar = () => {
+      if (exportando.value) return;
+      mostrarModalExportar.value = false;
+    };
+
+    const confirmarExportar = async () => {
+      if (exportando.value) return;
+
+      if (
+        formExportar.fecha_inicio &&
+        formExportar.fecha_fin &&
+        formExportar.fecha_inicio > formExportar.fecha_fin
+      ) {
+        toast.warning('La fecha inicio no puede ser mayor a la fecha fin.');
+        return;
+      }
+
+      // Si es asesor, siempre se exporta SOLO lo suyo
+      let idAsesor: number | undefined;
+      if (authStore.isAgent) {
+        if (!authStore.idEmploye) {
+          toast.error('No se encontró el usuario de sesión');
+          return;
+        }
+        idAsesor = authStore.idEmploye;
+      } else {
+        idAsesor = formExportar.id_asesor ? Number(formExportar.id_asesor) : undefined;
+      }
+
+      exportando.value = true;
+
+      try {
+        await exportarClientesPotenciales({
+          fechaInicio: formExportar.fecha_inicio || undefined,
+          fechaFin: formExportar.fecha_fin || undefined,
+          idAsesor,
+        });
+
+        toast.success('Excel generado correctamente.');
+        mostrarModalExportar.value = false;
+      } catch (error: any) {
+        toast.error(error.message);
+      } finally {
+        exportando.value = false;
+      }
+    };
+
+    // =========================================================
+    // ÚLTIMA INTERACCIÓN
+    // =========================================================
+    const formatUltimaInteraccion = (valor: string | null | undefined): string => {
+      if (!valor) return 'Sin contacto';
+      const m = valor.match(/^(\d{4})-(\d{2})-(\d{2})[T\s](\d{2}):(\d{2})/);
+      return m ? `${m[3]}/${m[2]}/${m[1]} ${m[4]}:${m[5]}` : valor;
+    };
+
+    const etiquetaDias = (dias: number | null | undefined): string => {
+      if (dias == null) return 'Aún no hay interacciones';
+      if (dias <= 0) return 'Hoy';
+      return dias === 1 ? 'Hace 1 día' : `Hace ${dias} días`;
+    };
+
+    // Hoy = verde · 1 a 4 días = amarillo · 5 o más = rojo
+    const claseDot = (dias: number | null | undefined): string => {
+      if (dias == null) return 'bg-slate-300';
+      if (dias <= 0) return 'bg-emerald-500';
+      if (dias <= 4) return 'bg-amber-400';
+      return 'bg-red-500';
+    };
+
+    // Tipo de la última interacción: whatsapp / correo / llamada
+    const etiquetaTipo = (tipo: string | null | undefined): string => {
+      switch (tipo) {
+        case 'whatsapp':
+          return 'WhatsApp';
+        case 'correo':
+          return 'Correo';
+        case 'llamada':
+          return 'Llamada';
+        default:
+          return '';
+      }
+    };
+
+    const claseTipo = (tipo: string | null | undefined): string => {
+      switch (tipo) {
+        case 'whatsapp':
+          return 'bg-emerald-50 text-emerald-700 border-emerald-100';
+        case 'correo':
+          return 'bg-indigo-50 text-indigo-700 border-indigo-100';
+        case 'llamada':
+          return 'bg-amber-50 text-amber-700 border-amber-100';
+        default:
+          return 'bg-slate-50 text-slate-500 border-slate-100';
+      }
+    };
+
+    // =========================================================
     // REASIGNACIÓN (solo leads en etapa 1 = Asignación)
     // =========================================================
     const ETAPA_ASIGNACION = 1;
@@ -357,7 +477,7 @@ export default defineComponent({
 
     // Solo admin / derivador pueden reasignar
     const puedeReasignar = computed(
-      () => authStore.isAdmin || authStore.isDerivador  || authStore.isJefeVentas
+      () => authStore.isAdmin || authStore.isDerivador || authStore.isJefeVentas
     );
 
     const mostrarBotonReasignar = (cliente: IClientePotencial) =>
@@ -549,6 +669,23 @@ export default defineComponent({
       irAPagina,
       irPaginaAnterior,
       irPaginaSiguiente,
+
+      // exportar excel
+      mostrarModalExportar,
+      exportando,
+      verEmbudo,
+      formExportar,
+      opcionesAsesorCombo,
+      abrirExportar,
+      cerrarExportar,
+      confirmarExportar,
+
+      // última interacción
+      formatUltimaInteraccion,
+      etiquetaDias,
+      claseDot,
+      etiquetaTipo,
+      claseTipo,
 
       // tiempo real
       idsSaliendo,
