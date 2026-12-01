@@ -29,7 +29,7 @@ import {
 import { obtenerLeadsContactadosAsesorDashboard } from '../actions/dashboardContabilidad.js';
 import { useAuthStore } from '@/modules/auth/stores/auth.store.js';
 import { obtenerLeadsPorProyectoDashboard, obtenerLeadsReasignadosDashboard } from '../actions/dashboardContabilidad';
-import { contarLeadsCierreDashboard } from '../actions/dashboardComercial.js';
+import { contarLeadsCierreGeneralDashboard } from '../actions/dashboardComercial.js';
 import ModalExportarLeads from './ModalExportarLeads.vue';
 
 
@@ -1412,7 +1412,7 @@ export default defineComponent({
           }),
 
           // ✅ leads en cierre
-          contarLeadsCierreDashboard({
+          contarLeadsCierreGeneralDashboard({
             fechaInicio: inicio,
             fechaFin: fin,
             idAsesor: asesor,
