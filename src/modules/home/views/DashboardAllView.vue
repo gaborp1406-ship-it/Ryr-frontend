@@ -377,14 +377,14 @@
       <template v-if="activeTab === 'general'">
 
         <!-- KPIs (5 en la misma fila) -->
-        <!-- KPIs (5 en la misma fila) -->
         <div
           class="mb-[14px] grid grid-cols-5 gap-[14px] max-[1200px]:grid-cols-3 max-[900px]:grid-cols-2 max-[650px]:grid-cols-1">
-          <div v-for="card in kpis" :key="card.label" :class="card.fase ? 'cursor-pointer' : ''"
-            :role="card.fase ? 'button' : undefined" :tabindex="card.fase ? 0 : undefined"
-            @click="card.fase && irAClientesPorFase(card.fase)"
-            @keydown.enter="card.fase && irAClientesPorFase(card.fase)"
-            class="min-h-[155px] rounded-[18px] border border-slate-200 bg-white p-[18px] shadow-[0_2px_10px_rgba(15,23,42,0.035)] transition hover:-translate-y-0.5 hover:shadow-[0_8px_25px_rgba(15,23,42,0.07)]">
+          <div v-for="card in kpis" :key="card.label" :class="card.fase || card.ruta ? 'cursor-pointer' : ''"
+            :role="card.fase || card.ruta ? 'button' : undefined" :tabindex="card.fase || card.ruta ? 0 : undefined"
+            @click="irAKpi(card)" @keydown.enter="irAKpi(card)"
+            @mouseenter="card.ruta === 'closing' && cargarCierresDetalle()"
+            @focusin="card.ruta === 'closing' && cargarCierresDetalle()"
+            class="group/kpi relative min-h-[155px] rounded-[18px] border border-slate-200 bg-white p-[18px] shadow-[0_2px_10px_rgba(15,23,42,0.035)] transition hover:z-40 hover:-translate-y-0.5 hover:shadow-[0_8px_25px_rgba(15,23,42,0.07)]">
             <div class="flex items-center justify-between">
               <div class="flex h-[40px] w-[40px] items-center justify-center rounded-[11px]" :class="{
                 'bg-[rgba(45,140,74,0.1)] text-[#2d8c4a]': card.colorClass === 'kpi-green',
@@ -425,7 +425,80 @@
             <div class="mt-[14px] flex flex-col">
               <span class="text-[13px] font-medium text-slate-500">{{ card.label }}</span>
               <strong class="mt-[3px] text-[34px] font-bold leading-none tracking-[-0.04em]">{{ card.value
-                }}</strong>
+              }}</strong>
+            </div>
+
+            <!-- 🏁 MINI PANEL DE CIERRES (solo hover / foco) -->
+            <div v-if="card.ruta === 'closing'" data-no-captura
+              class="invisible absolute right-0 top-full z-40 w-[340px] max-w-[calc(100vw-48px)] translate-y-1 pt-2 opacity-0 transition duration-200 group-hover/kpi:visible group-hover/kpi:translate-y-0 group-hover/kpi:opacity-100 group-focus-within/kpi:visible group-focus-within/kpi:translate-y-0 group-focus-within/kpi:opacity-100">
+
+              <div
+                class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_16px_40px_rgba(15,23,42,0.14)]">
+
+                <!-- Cabecera -->
+                <div class="flex items-center justify-between bg-[#0a0a0a] px-4 py-3">
+                  <div class="flex items-center gap-2">
+                    <span class="h-1.5 w-1.5 rounded-full bg-[#2d8c4a]"></span>
+                    <span class="text-[11px] font-bold uppercase tracking-[0.12em] text-white">Cierres por asesor</span>
+                  </div>
+                  <div class="flex items-baseline gap-1.5">
+                    <span class="text-[10px] font-medium text-slate-400">Total</span>
+                    <strong class="text-[18px] font-bold leading-none text-white">{{ totalCierresDetalle }}</strong>
+                  </div>
+                </div>
+
+                <!-- Cargando -->
+                <div v-if="cargandoCierres" class="animate-pulse space-y-3 p-4">
+                  <div v-for="n in 4" :key="'sk-cierre-' + n" class="space-y-1.5">
+                    <div class="h-3 w-24 rounded bg-slate-200"></div>
+                    <div class="h-2 w-full rounded-full bg-slate-100"></div>
+                  </div>
+                </div>
+
+                <!-- Error -->
+                <p v-else-if="errorCierres" class="px-4 py-6 text-center text-xs text-red-500">{{ errorCierres }}</p>
+
+                <!-- Vacío -->
+                <p v-else-if="!cierresPorAsesor.length" class="px-4 py-6 text-center text-xs text-slate-400">
+                  No hay cierres en este periodo
+                </p>
+
+                <!-- Lista agrupada -->
+                <!-- Lista agrupada por asesor -->
+                <ul v-else class="max-h-[300px] space-y-3.5 overflow-y-auto p-4">
+                  <li v-for="a in cierresPorAsesor" :key="a.id">
+                    <div class="flex items-center gap-3">
+                      <span class="w-24 shrink-0 truncate text-[12px] font-semibold text-slate-700" :title="a.nombre">
+                        {{ a.nombre }}
+                      </span>
+                      <span class="h-2.5 flex-1 overflow-hidden rounded-full bg-slate-100">
+                        <span class="block h-full rounded-full bg-[#2d8c4a] transition-all duration-500"
+                          :style="{ width: a.percent + '%' }"></span>
+                      </span>
+                      <strong class="w-6 shrink-0 text-right text-[13px] font-bold text-slate-900">{{ a.total
+                        }}</strong>
+                    </div>
+
+                    <!-- Desglose por proyecto -->
+                    <div class="mt-1.5 flex flex-wrap gap-1 pl-[108px]">
+                      <span v-for="p in a.proyectos" :key="p.nombre"
+                        class="inline-flex items-center gap-1 rounded-md bg-slate-50 px-1.5 py-0.5 text-[10px] font-medium text-slate-500 ring-1 ring-slate-200/80">
+                        {{ p.nombre }}
+                        <b class="font-bold text-[#0d9488]">{{ p.cantidad }}</b>
+                      </span>
+                    </div>
+                  </li>
+                </ul>
+
+                <!-- Pie -->
+                <div class="flex items-center justify-between border-t border-slate-100 bg-slate-50/70 px-4 py-2.5">
+                  <span class="text-[11px] text-slate-400">Click para ver todos los cierres</span>
+                  <svg class="h-3.5 w-3.5 text-[#2d8c4a]" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                    stroke-width="2.5">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+                  </svg>
+                </div>
+              </div>
             </div>
 
           </div>
@@ -493,7 +566,7 @@
                 </div>
                 <strong class="w-[40px] shrink-0 text-right text-[13px] font-bold text-slate-700">{{
                   candidatos.atendidos
-                  }}</strong>
+                }}</strong>
               </div>
 
               <!-- SIN ATENDER -->
@@ -506,7 +579,7 @@
                 </div>
                 <strong class="w-[40px] shrink-0 text-right text-[13px] font-bold text-slate-700">{{
                   candidatos.sinAtender
-                  }}</strong>
+                }}</strong>
               </div>
 
               <!-- ✅ DESISTIÓ SIN CONTACTO REGISTRADO -->

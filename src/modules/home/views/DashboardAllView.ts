@@ -29,7 +29,7 @@ import {
 import { obtenerLeadsContactadosAsesorDashboard } from '../actions/dashboardContabilidad.js';
 import { useAuthStore } from '@/modules/auth/stores/auth.store.js';
 import { obtenerLeadsPorProyectoDashboard, obtenerLeadsReasignadosDashboard } from '../actions/dashboardContabilidad';
-import { contarLeadsCierreGeneralDashboard } from '../actions/dashboardComercial.js';
+import { contarLeadsCierreGeneralDashboard, listarProyectosCierrePorAsesorDashboard, type IProyectoCierreAsesor } from '../actions/dashboardComercial.js';
 import ModalExportarLeads from './ModalExportarLeads.vue';
 
 
@@ -47,6 +47,8 @@ interface Kpi {
   icon: 'users' | 'target' | 'calendar' | 'check' | 'x' | 'flag';
   colorClass: string;
   fase?: 1 | 2; // 👈 agrega esta línea
+  ruta?: 'closing' | 'desisted'; // 👈 nuevo
+
 }
 
 interface LeadEtapa {
@@ -812,6 +814,7 @@ export default defineComponent({
         description: 'Total de desistimientos',
         icon: 'x',
         colorClass: 'kpi-red',
+        ruta: 'desisted', // 👈
       },
       // ✅ NUEVO
       {
@@ -821,6 +824,7 @@ export default defineComponent({
         description: 'Leads en cierre',
         icon: 'flag',
         colorClass: 'kpi-teal',
+        ruta: 'closing', // 👈
       },
       {
         label: 'Total leads',
@@ -869,7 +873,10 @@ export default defineComponent({
         };
       });
     });
-
+    const irAKpi = (card: Kpi) => {
+      if (card.fase) return irAClientesPorFase(card.fase);
+      if (card.ruta) router.push({ name: card.ruta });
+    };
     const leadsPorEtapaVista = computed(() => {
       return etapasOrdenadas.value.map((etapa) => ({
         id: etapa.id_etapa,
@@ -938,6 +945,91 @@ export default defineComponent({
         100,
       );
     };
+
+    // =========================================================
+    // 🏁 DETALLE DE CIERRES (hover en el KPI "Cierres")
+    // =========================================================
+    const cierresDetalle = ref<IProyectoCierreAsesor[]>([]);
+    const cargandoCierres = ref(false);
+    const errorCierres = ref('');
+
+    // Filtros con los que se cargó el dashboard por última vez
+    let filtrosAplicados = { inicio: '', fin: '', asesor: null as number | null };
+    let claveCierresCargada = '';
+
+    const cargarCierresDetalle = async () => {
+      const { inicio, fin, asesor } = filtrosAplicados;
+      const ids = asesor !== null ? [asesor] : asesores.value.map((a) => a.id_asesor);
+
+      // Si aún no cargan los asesores, no cachea; reintenta en el próximo hover
+      if (!ids.length) return;
+
+      const clave = `${inicio}|${fin}|${ids.join(',')}`;
+      if (clave === claveCierresCargada || cargandoCierres.value) return;
+
+      try {
+        cargandoCierres.value = true;
+        errorCierres.value = '';
+
+        const resultados = await Promise.allSettled(
+          ids.map((id) =>
+            listarProyectosCierrePorAsesorDashboard({
+              idAsesor: id,
+              fechaInicio: inicio || undefined,
+              fechaFin: fin || undefined,
+            }),
+          ),
+        );
+
+        cierresDetalle.value = resultados.flatMap((r) =>
+          r.status === 'fulfilled' && Array.isArray(r.value) ? r.value : [],
+        );
+
+        if (resultados.every((r) => r.status === 'rejected')) {
+          errorCierres.value = 'No se pudo cargar el detalle de cierres.';
+        } else {
+          claveCierresCargada = clave;
+        }
+      } finally {
+        cargandoCierres.value = false;
+      }
+    };
+
+// Agrupado por ASESOR, con el desglose por proyecto
+const cierresPorAsesor = computed(() => {
+  const mapa = new Map<
+    string,
+    { id: string; nombre: string; total: number; proyectos: { nombre: string; cantidad: number }[] }
+  >();
+
+  cierresDetalle.value.forEach((x) => {
+    const cantidad = Number(x.cantidad_leads_cierre || 0);
+    if (cantidad <= 0) return;
+
+    const clave = String(x.asesor);
+
+    const item =
+      mapa.get(clave) ??
+      { id: clave, nombre: x.asesor, total: 0, proyectos: [] };
+
+    item.total += cantidad;
+    item.proyectos.push({ nombre: x.proyecto, cantidad });
+    mapa.set(clave, item);
+  });
+
+  const lista = [...mapa.values()].sort((a, b) => b.total - a.total);
+  const maximo = Math.max(1, ...lista.map((x) => x.total));
+
+  return lista.map((x) => ({
+    ...x,
+    percent: Math.max((x.total / maximo) * 100, 6),
+    proyectos: x.proyectos.sort((a, b) => b.cantidad - a.cantidad),
+  }));
+});
+
+const totalCierresDetalle = computed(() =>
+  cierresPorAsesor.value.reduce((t, x) => t + x.total, 0),
+);
     // Suma todos los días del rango para un tipo y estado
     const totalActividad = (tipo: number, estado: number): number =>
       actividades.value
@@ -1351,7 +1443,8 @@ export default defineComponent({
           fechaFin.value || null;
 
         const asesor = idAsesorNumerico.value;
-
+        filtrosAplicados = { inicio: inicio ?? '', fin: fin ?? '', asesor };
+        claveCierresCargada = ''; // fuerza recarga del detalle en el próximo hover
         const [
           etapasResponse,
           actividadesResponse,
@@ -1886,7 +1979,12 @@ export default defineComponent({
       obtenerPuntosCirculosActividad,
       obtenerEscalaActividad,
       obtenerMaximoActividad,
-
+      irAKpi,
+      cierresPorAsesor,
+      totalCierresDetalle,
+      cargandoCierres,
+      errorCierres,
+      cargarCierresDetalle,
 
       desistimientoEtapa,
       desistimientosFiltrados,
@@ -1897,7 +1995,7 @@ export default defineComponent({
       // Por proyecto
       leadsPorProyectoVista,
       totalLeadsProyectos,
-irAClientesPorFase,
+      irAClientesPorFase,
       // Reasignados
       leadsReasignados,
       totalGeneralReasignados,

@@ -215,7 +215,9 @@ export const contarCierresPorProyectoDashboard = async ({
 export interface IProyectoCierreAsesor {
   id_proyecto: number;
   proyecto: string;
-  cantidad_leads_cierre: number | string; // bigint puede llegar como string
+  id_asesor: number;
+  asesor: string;
+  cantidad_leads_cierre: number | string;
 }
 
 export const listarProyectosCierrePorAsesorDashboard = async ({

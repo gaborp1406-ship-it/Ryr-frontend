@@ -22,18 +22,19 @@
 
         <!-- Fecha (Desde / Hasta) -->
         <details class="group/fecha relative w-44" @click.stop>
-        
+
           <summary
-  class="relative flex w-full cursor-pointer list-none items-center justify-center rounded-md border px-7 py-2 text-[13px] font-semibold shadow-sm transition [&::-webkit-details-marker]:hidden"
-  :class="filtroFechaInicio || filtroFechaFin
-    ? 'border-[#2d8c4a]/60 bg-[#2d8c4a]/10 text-[#1e6236]'
-    : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'">
-  Fecha
-  <svg class="absolute right-3 top-1/2 h-3 w-3 -translate-y-1/2 rotate-180 text-slate-400 transition-transform duration-200 group-open/fecha:rotate-0"
-    viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-    <path stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6" />
-  </svg>
-</summary>
+            class="relative flex w-full cursor-pointer list-none items-center justify-center rounded-md border px-7 py-2 text-[13px] font-semibold shadow-sm transition [&::-webkit-details-marker]:hidden"
+            :class="filtroFechaInicio || filtroFechaFin
+              ? 'border-[#2d8c4a]/60 bg-[#2d8c4a]/10 text-[#1e6236]'
+              : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'">
+            Fecha
+            <svg
+              class="absolute right-3 top-1/2 h-3 w-3 -translate-y-1/2 rotate-180 text-slate-400 transition-transform duration-200 group-open/fecha:rotate-0"
+              viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6" />
+            </svg>
+          </summary>
 
           <div
             class="absolute left-0 z-30 mt-2 w-64 space-y-3 rounded-lg border border-slate-300 bg-white p-4 shadow-lg">
@@ -299,12 +300,12 @@
 
         <div class="space-y-4 px-6 py-5">
 
-          <p class="text-xs text-slate-500">
-            Elige el rango de fechas de asignación
-            <template v-if="!authStore.isAgent"> y, si quieres, un asesor</template>.
-            Si dejas las fechas vacías se exportan todos los registros.
-          </p>
-
+        <p class="text-xs text-slate-500">
+  Elige el rango de fechas de asignación,
+  <template v-if="!authStore.isAgent">un asesor </template>
+  y las etapas que quieres exportar.
+  Si dejas todo vacío se exportan todos los registros.
+</p>
           <div class="grid grid-cols-2 gap-3">
             <div>
               <label class="mb-1 block text-[11px] font-medium uppercase tracking-wide text-slate-400">
@@ -332,7 +333,42 @@
               placeholder="Todos los asesores" texto-todos="Todos los asesores" :disabled="exportando" ancho="w-full"
               compacto />
           </div>
+          <!-- Etapas -->
+          <div>
+            <div class="mb-1.5 flex items-center justify-between">
+              <label class="block text-[11px] font-medium uppercase tracking-wide text-slate-400">
+                Etapas
+              </label>
+              <div class="flex items-center gap-3 text-[11px] font-medium">
+                <button type="button" @click="seleccionarTodasEtapas" :disabled="exportando"
+                  class="text-[#2d8c4a] hover:text-[#1e6236]">
+                  Todas
+                </button>
+                <button type="button" @click="limpiarEtapasExportar" :disabled="exportando"
+                  class="text-slate-400 hover:text-slate-600">
+                  Ninguna
+                </button>
+              </div>
+            </div>
 
+            <div v-if="cargandoEtapasExportar" class="text-xs text-slate-400">Cargando etapas...</div>
+
+            <div v-else class="flex flex-wrap gap-2">
+              <button v-for="etapa in etapasExportar" :key="etapa.id" type="button"
+                @click="toggleEtapaExportar(etapa.id)" :disabled="exportando"
+                class="rounded-full border px-3 py-1.5 text-xs font-medium transition disabled:opacity-60" :class="formExportar.etapas.includes(etapa.id)
+                  ? 'border-[#2d8c4a]/60 bg-[#2d8c4a]/10 text-[#1e6236]'
+                  : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'">
+                {{ etapa.nombre }}
+              </button>
+            </div>
+
+            <p class="mt-1.5 text-xs text-slate-400">
+              {{ formExportar.etapas.length
+                ? formExportar.etapas.length + ' etapa(s) seleccionada(s)'
+                : 'Sin selección: se exportan todas las etapas.' }}
+            </p>
+          </div>
         </div>
 
         <div class="flex justify-end gap-3 rounded-b-2xl border-t border-slate-100 bg-slate-50/60 px-6 py-4">

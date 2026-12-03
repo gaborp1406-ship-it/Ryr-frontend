@@ -26,6 +26,16 @@ export interface IExportarCierre {
   forma_pago: string | null;
   fuente: string | null;
   fecha_cierre: string | null;
+
+  // Datos de cierre
+  numero_departamento: string | null;
+  monto_departamento: number | null;
+  separacion: number | null;
+  observaciones: string | null;
+  incluye_estacionamiento: string | null; // 'Sí' | 'No' | null
+  numero_estacionamiento: string | null;
+  monto_estacionamiento: number | null;
+  moneda: string | null; // 'USD' | 'PEN'
 }
 export interface ILeadDiario {
   id: number;

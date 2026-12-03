@@ -67,6 +67,7 @@ export interface IExportarClientesPotencialesParams {
   fechaInicio?: string; // YYYY-MM-DD
   fechaFin?: string;    // YYYY-MM-DD
   idAsesor?: number;
+   etapas?: number[];
 }
 
 export const exportarClientesPotenciales = async (
@@ -80,6 +81,9 @@ export const exportarClientesPotenciales = async (
           fechaInicio: params.fechaInicio || undefined,
           fechaFin: params.fechaFin || undefined,
           idAsesor: params.idAsesor || undefined,
+          // Se envía como "1,2,4,5,6". Si se mandara el array directo,
+          // axios lo serializa como etapas[]=1&etapas[]=2 y el backend no lo lee.
+          etapas: params.etapas?.length ? params.etapas.join(',') : undefined,
         },
         responseType: 'blob',
       }

@@ -282,18 +282,51 @@ export default defineComponent({
     const mostrarModalExportar = ref(false);
     const exportando = ref(false);
 
-    // Filtros propios del modal (independientes de los filtros de la tabla)
+    // Etapas de ambas fases (Candidato y Oportunidad) para el modal de exportar
+    const etapasExportar = ref<IListarEtapasResponse[]>([]);
+    const cargandoEtapasExportar = ref(false);
+
     const formExportar = reactive({
       id_asesor: undefined as number | undefined,
       fecha_inicio: '',
       fecha_fin: '',
+      etapas: [] as number[], // vacío = todas
     });
+    const cargarEtapasExportar = async () => {
+      if (etapasExportar.value.length) return; // ya cargadas
+      cargandoEtapasExportar.value = true;
+      try {
+        const [fase1, fase2] = await Promise.all([listarEtapas(1), listarEtapas(2)]);
+        const mapa = new Map<number, IListarEtapasResponse>();
+        [...fase1, ...fase2].forEach((e) => mapa.set(e.id, e));
+        etapasExportar.value = [...mapa.values()].sort((a, b) => a.id - b.id);
+      } catch (error: any) {
+        toast.error(error.message);
+      } finally {
+        cargandoEtapasExportar.value = false;
+      }
+    };
 
+    const toggleEtapaExportar = (id: number) => {
+      const i = formExportar.etapas.indexOf(id);
+      if (i >= 0) formExportar.etapas.splice(i, 1);
+      else formExportar.etapas.push(id);
+    };
+
+    const seleccionarTodasEtapas = () => {
+      formExportar.etapas = etapasExportar.value.map((e) => e.id);
+    };
+
+    const limpiarEtapasExportar = () => {
+      formExportar.etapas = [];
+    };
     const abrirExportar = () => {
       formExportar.id_asesor = undefined;
       formExportar.fecha_inicio = '';
       formExportar.fecha_fin = '';
+      formExportar.etapas = [];
       mostrarModalExportar.value = true;
+      cargarEtapasExportar();
     };
 
     const cerrarExportar = () => {
@@ -332,6 +365,7 @@ export default defineComponent({
           fechaInicio: formExportar.fecha_inicio || undefined,
           fechaFin: formExportar.fecha_fin || undefined,
           idAsesor,
+          etapas: formExportar.etapas.length ? [...formExportar.etapas] : undefined,
         });
 
         toast.success('Excel generado correctamente.');
@@ -617,7 +651,11 @@ export default defineComponent({
       irAPagina,
       irPaginaAnterior,
       irPaginaSiguiente,
-
+etapasExportar,
+cargandoEtapasExportar,
+toggleEtapaExportar,
+seleccionarTodasEtapas,
+limpiarEtapasExportar,
       // exportar excel
       mostrarModalExportar,
       exportando,

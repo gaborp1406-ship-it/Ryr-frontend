@@ -101,7 +101,8 @@ export default defineComponent({
     // =========================================================
     // FORMATO
     // =========================================================
-
+    const verEmbudo = (idLead: number) =>
+      router.push({ name: 'client-funnel', params: { id: idLead } });
     function formatearMonto(valor: number | null | undefined): string {
       return Number(valor ?? 0).toLocaleString('en-US', {
         maximumFractionDigits: 2,
@@ -243,6 +244,14 @@ export default defineComponent({
           'Forma de pago': c.forma_pago ?? '',
           'Fuente': c.fuente ?? '',
           'Fecha de cierre': c.fecha_cierre ?? '',
+          'N° departamento': c.numero_departamento ?? '',
+          'Monto departamento': c.monto_departamento ?? '',
+          'Separación (inicial)': c.separacion ?? '',
+          'Observaciones': c.observaciones ?? '',
+          'Incluye estacionamiento': c.incluye_estacionamiento ?? '',
+          'N° estacionamiento': c.numero_estacionamiento ?? '',
+          'Monto estacionamiento': c.monto_estacionamiento ?? '',
+          'Moneda': c.moneda ?? '',
         }));
 
         const hoja = XLSX.utils.json_to_sheet(filasExcel);
@@ -258,8 +267,24 @@ export default defineComponent({
           { wch: 18 }, // Forma de pago
           { wch: 18 }, // Fuente
           { wch: 16 }, // Fecha de cierre
+          { wch: 16 }, // N° departamento
+          { wch: 20 }, // Monto departamento
+          { wch: 20 }, // Separación
+          { wch: 36 }, // Observaciones
+          { wch: 24 }, // Incluye estacionamiento
+          { wch: 20 }, // N° estacionamiento
+          { wch: 22 }, // Monto estacionamiento
+          { wch: 10 }, // Moneda
         ];
 
+        // Formato numérico para las columnas de monto (índices 10, 11 y 15)
+        const colsMonto = [10, 11, 15];
+        for (let r = 1; r <= filasExcel.length; r++) {
+          for (const c of colsMonto) {
+            const celda = hoja[XLSX.utils.encode_cell({ r, c })];
+            if (celda && typeof celda.v === 'number') celda.z = '#,##0.00';
+          }
+        }
         // Alto de la fila del encabezado
         hoja['!rows'] = [{ hpt: 24 }];
 
@@ -514,7 +539,7 @@ export default defineComponent({
       haySiguiente,
       paginaAnterior,
       paginaSiguiente,
-
+      verEmbudo,
       // Exportar
       mostrarModalExportar,
       exportando,
