@@ -6,7 +6,7 @@ import axios from 'axios';
  * borra este bloque y importa la tuya:  import api from '@/api/...';
  */
 const api = axios.create({
-    baseURL: import.meta.env.VITE_API_URL ?? 'http://localhost:3000',
+    baseURL: import.meta.env.VITE_API_URL_NEST ?? 'http://localhost:3000',
     withCredentials: true,
 });
 // Si usas JWT en header, descomenta y ajusta:
