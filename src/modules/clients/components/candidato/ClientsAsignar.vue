@@ -75,9 +75,11 @@
                     </p>
                 </div>
 
-                <!-- Proyecto (editable) -->
+                <!-- Proyecto(s): edición = select del principal; lectura = todos los proyectos del lead -->
                 <div>
-                    <p class="text-[11px] font-medium text-slate-400 uppercase tracking-wide mb-1">Proyecto</p>
+                    <p class="text-[11px] font-medium text-slate-400 uppercase tracking-wide mb-1">
+                        {{ !editando && proyectosLead.length > 1 ? 'Proyectos' : 'Proyecto' }}
+                    </p>
 
                     <select v-if="editando" v-model.number="form.id_proyecto" :disabled="guardando"
                         class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-800 shadow-sm outline-none transition focus:border-[#2d8c4a] focus:ring-4 focus:ring-[#2d8c4a]/10 disabled:opacity-60">
@@ -87,6 +89,45 @@
                         </option>
                     </select>
 
+                    <!-- Lista de proyectos del lead -->
+                    <div v-else-if="proyectosLead.length > 0">
+                        <div class="flex flex-wrap gap-1.5">
+                            <span v-for="p in proyectosLead" :key="p.id_proyecto" :title="detalleProyecto(p)"
+                                class="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold"
+                                :class="p.es_principal
+                                    ? 'border-[#2d8c4a]/30 bg-[#2d8c4a]/10 text-[#1e6236]'
+                                    : 'border-slate-200 bg-slate-50 text-slate-600'">
+
+                                <!-- Estrella llena = principal -->
+                                <svg v-if="p.es_principal" class="h-3 w-3 text-[#2d8c4a]" viewBox="0 0 24 24"
+                                    fill="currentColor">
+                                    <path
+                                        d="M11.48 3.5a.56.56 0 011.04 0l2.13 5.11c.09.22.3.37.54.39l5.52.44c.5.04.7.66.32.99l-4.2 3.6a.56.56 0 00-.18.56l1.29 5.38a.56.56 0 01-.84.61l-4.73-2.89a.56.56 0 00-.58 0l-4.73 2.89a.56.56 0 01-.84-.61l1.29-5.38a.56.56 0 00-.18-.56l-4.2-3.6a.56.56 0 01.32-.99l5.52-.44a.56.56 0 00.54-.39L11.48 3.5z" />
+                                </svg>
+
+                                {{ p.proyecto }}
+
+                                <!-- Estrella vacía = hacer principal -->
+                                <button v-if="puedeEditar && !p.es_principal" type="button"
+                                    @click="hacerPrincipal(p)" :disabled="cambiandoPrincipal"
+                                    title="Marcar como proyecto principal"
+                                    class="inline-flex h-4 w-4 items-center justify-center rounded-full text-slate-400 transition hover:bg-[#2d8c4a]/10 hover:text-[#2d8c4a] disabled:cursor-not-allowed disabled:opacity-50">
+                                    <svg class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                        stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round"
+                                            d="M11.48 3.5a.56.56 0 011.04 0l2.13 5.11c.09.22.3.37.54.39l5.52.44c.5.04.7.66.32.99l-4.2 3.6a.56.56 0 00-.18.56l1.29 5.38a.56.56 0 01-.84.61l-4.73-2.89a.56.56 0 00-.58 0l-4.73 2.89a.56.56 0 01-.84-.61l1.29-5.38a.56.56 0 00-.18-.56l-4.2-3.6a.56.56 0 01.32-.99l5.52-.44a.56.56 0 00.54-.39L11.48 3.5z" />
+                                    </svg>
+                                </button>
+                            </span>
+                        </div>
+
+                        <p v-if="proyectosLead.length > 1" class="mt-1.5 text-[11px] text-slate-400">
+                            La estrella llena es el proyecto principal.
+                            <template v-if="puedeEditar">Toca una estrella vacía para cambiarlo.</template>
+                        </p>
+                    </div>
+
+                    <!-- Respaldo si aún no cargó la lista -->
                     <p v-else class="text-sm font-semibold text-slate-800">
                         {{ lead?.proyecto }}
                     </p>
@@ -122,8 +163,6 @@
                     </p>
                 </div>
 
-
-                <!-- Estado de reasignación -->
 
                 <!-- Estado de reasignación -->
                 <div>

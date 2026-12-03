@@ -377,9 +377,13 @@
       <template v-if="activeTab === 'general'">
 
         <!-- KPIs (5 en la misma fila) -->
+        <!-- KPIs (5 en la misma fila) -->
         <div
           class="mb-[14px] grid grid-cols-5 gap-[14px] max-[1200px]:grid-cols-3 max-[900px]:grid-cols-2 max-[650px]:grid-cols-1">
-          <div v-for="card in kpis" :key="card.label"
+          <div v-for="card in kpis" :key="card.label" :class="card.fase ? 'cursor-pointer' : ''"
+            :role="card.fase ? 'button' : undefined" :tabindex="card.fase ? 0 : undefined"
+            @click="card.fase && irAClientesPorFase(card.fase)"
+            @keydown.enter="card.fase && irAClientesPorFase(card.fase)"
             class="min-h-[155px] rounded-[18px] border border-slate-200 bg-white p-[18px] shadow-[0_2px_10px_rgba(15,23,42,0.035)] transition hover:-translate-y-0.5 hover:shadow-[0_8px_25px_rgba(15,23,42,0.07)]">
             <div class="flex items-center justify-between">
               <div class="flex h-[40px] w-[40px] items-center justify-center rounded-[11px]" :class="{
@@ -393,8 +397,8 @@
                   <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" stroke="currentColor" stroke-width="1.8"
                     stroke-linecap="round" />
                   <circle cx="9" cy="7" r="4" stroke="currentColor" stroke-width="1.8" />
-                  <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" stroke="currentColor"
-                    stroke-width="1.8" stroke-linecap="round" />
+                  <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" stroke="currentColor" stroke-width="1.8"
+                    stroke-linecap="round" />
                 </svg>
                 <svg v-else-if="card.icon === 'target'" viewBox="0 0 24 24" fill="none" class="h-[21px] w-[21px]">
                   <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8" />
@@ -421,7 +425,7 @@
             <div class="mt-[14px] flex flex-col">
               <span class="text-[13px] font-medium text-slate-500">{{ card.label }}</span>
               <strong class="mt-[3px] text-[34px] font-bold leading-none tracking-[-0.04em]">{{ card.value
-              }}</strong>
+                }}</strong>
             </div>
 
           </div>
@@ -436,8 +440,8 @@
                 <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" stroke="currentColor" stroke-width="1.8"
                   stroke-linecap="round" />
                 <circle cx="9" cy="7" r="4" stroke="currentColor" stroke-width="1.8" />
-                <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" stroke="currentColor"
-                  stroke-width="1.8" stroke-linecap="round" />
+                <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" stroke="currentColor" stroke-width="1.8"
+                  stroke-linecap="round" />
               </svg>
             </div>
             <h2 class="m-0 text-[16px] font-bold tracking-[-0.02em]">Leads por etapa</h2>
@@ -471,8 +475,8 @@
                   <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" stroke="currentColor" stroke-width="1.8"
                     stroke-linecap="round" />
                   <circle cx="9" cy="7" r="4" stroke="currentColor" stroke-width="1.8" />
-                  <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" stroke="currentColor"
-                    stroke-width="1.8" stroke-linecap="round" />
+                  <path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" stroke="currentColor" stroke-width="1.8"
+                    stroke-linecap="round" />
                 </svg>
               </div>
               <span class="text-[14px] font-bold text-white">Leads</span>
@@ -489,7 +493,7 @@
                 </div>
                 <strong class="w-[40px] shrink-0 text-right text-[13px] font-bold text-slate-700">{{
                   candidatos.atendidos
-                }}</strong>
+                  }}</strong>
               </div>
 
               <!-- SIN ATENDER -->
@@ -502,7 +506,7 @@
                 </div>
                 <strong class="w-[40px] shrink-0 text-right text-[13px] font-bold text-slate-700">{{
                   candidatos.sinAtender
-                }}</strong>
+                  }}</strong>
               </div>
 
               <!-- ✅ DESISTIÓ SIN CONTACTO REGISTRADO -->
@@ -629,8 +633,7 @@
                     viewBox="0 0 24 24" fill="none" class="h-[21px] w-[21px]">
                     <rect x="3" y="4" width="18" height="17" rx="2" stroke="currentColor" stroke-width="1.8" />
                     <path d="M16 2v4M8 2v4M3 9h18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
-                    <path d="M8 13h2M14 13h2M8 17h2" stroke="currentColor" stroke-width="1.5"
-                      stroke-linecap="round" />
+                    <path d="M8 13h2M14 13h2M8 17h2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
                   </svg>
 
                   <!-- VIDEOLLAMADA -->
@@ -647,8 +650,7 @@
               </div>
 
               <!-- CONTADOR -->
-              <strong class="text-[34px] font-bold leading-none tracking-[-0.04em]"
-                :style="{ color: grafico.color }">
+              <strong class="text-[34px] font-bold leading-none tracking-[-0.04em]" :style="{ color: grafico.color }">
                 {{ totalActividad(grafico.tipo, grafico.estado) }}
               </strong>
             </div>
@@ -721,8 +723,7 @@
               </div>
 
               <!-- CUADRITO TOTAL GENERAL (global, no es por asesor) -->
-              <div
-                class="shrink-0 rounded-[12px] border border-slate-200 bg-slate-50 px-[14px] py-[8px] text-right">
+              <div class="shrink-0 rounded-[12px] border border-slate-200 bg-slate-50 px-[14px] py-[8px] text-right">
                 <span class="block text-[11px] font-medium text-slate-400">Total general</span>
                 <strong class="block text-[26px] font-bold leading-none tracking-[-0.03em] text-[#0a0a0a]">
                   {{ totalGeneralReasignados }}
@@ -989,11 +990,30 @@
   border-radius: 50%;
 }
 
-.sl-ic-kpi-green { background: rgba(45, 140, 74, 0.1); color: #2d8c4a; }
-.sl-ic-kpi-black { background: #f1f5f9; color: #0a0a0a; }
-.sl-ic-kpi-orange { background: #fff7ed; color: #ea580c; }
-.sl-ic-kpi-red { background: #fef2f2; color: #dc2626; }
-.sl-ic-kpi-teal { background: #f0fdfa; color: #0d9488; }
+.sl-ic-kpi-green {
+  background: rgba(45, 140, 74, 0.1);
+  color: #2d8c4a;
+}
+
+.sl-ic-kpi-black {
+  background: #f1f5f9;
+  color: #0a0a0a;
+}
+
+.sl-ic-kpi-orange {
+  background: #fff7ed;
+  color: #ea580c;
+}
+
+.sl-ic-kpi-red {
+  background: #fef2f2;
+  color: #dc2626;
+}
+
+.sl-ic-kpi-teal {
+  background: #f0fdfa;
+  color: #0d9488;
+}
 
 .sl-kpi-label {
   font-size: 15px;
@@ -1025,7 +1045,7 @@
 }
 
 /* Cada bloque de la columna crece (el peso lo da el style inline de cada uno) */
-.sl-col > * {
+.sl-col>* {
   flex: 1 1 auto;
 }
 

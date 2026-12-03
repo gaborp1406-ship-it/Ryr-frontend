@@ -294,10 +294,12 @@
           Sin cierres registrados por asesor.
         </p>
 
-        <!-- ADVISORS -->
+        <!-- ADVISORS (cada fila abre el detalle de proyectos) -->
         <div v-else class="flex flex-col">
-          <div v-for="(advisor, index) in advisors" :key="advisor.name"
-            class="grid grid-cols-[22px_32px_1fr_auto] items-center gap-2 border-b border-slate-100 py-[10px] last:border-b-0 animate-[fadeIn_0.35s_ease]">
+          <div v-for="(advisor, index) in advisors" :key="advisor.id" role="button" tabindex="0"
+            @click="abrirDetalleAsesor(advisor)" @keydown.enter="abrirDetalleAsesor(advisor)"
+            title="Ver proyectos de sus cierres"
+            class="grid cursor-pointer grid-cols-[22px_32px_1fr_auto] items-center gap-2 border-b border-slate-100 px-1 py-[10px] transition-colors last:border-b-0 hover:bg-slate-50 animate-[fadeIn_0.35s_ease]">
             <!-- NUMBER -->
             <span class="text-[11px] text-slate-400">
               {{ String(index + 1).padStart(2, '0') }}
@@ -323,6 +325,94 @@
           </div>
         </div>
       </section>
+    </div>
+
+    <!-- MODAL: CIERRES DEL ASESOR POR PROYECTO -->
+    <div v-if="modalAbierto"
+      class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-[2px]"
+      @click.self="cerrarModal">
+
+      <div class="w-full max-w-md rounded-2xl border border-slate-200 bg-white shadow-xl">
+
+        <!-- HEADER -->
+        <div class="flex items-center justify-between border-b border-slate-100 px-6 py-4">
+          <div class="flex min-w-0 items-center gap-3">
+            <div
+              class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#2d8c4a]/10 text-[12px] font-bold text-[#2d8c4a]">
+              {{ asesorSeleccionado?.initials }}
+            </div>
+            <div class="min-w-0">
+              <span class="block text-[10px] font-bold tracking-[0.14em] text-slate-400">
+                CIERRES POR PROYECTO
+              </span>
+              <h3 class="truncate text-[15px] font-bold leading-tight text-slate-900">
+                {{ asesorSeleccionado?.name }}
+              </h3>
+            </div>
+          </div>
+
+          <button type="button" @click="cerrarModal"
+            class="rounded-full p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- BODY -->
+        <div class="max-h-[60vh] overflow-auto px-6 py-5">
+
+          <!-- SKELETON -->
+          <div v-if="cargandoModal" class="flex flex-col gap-[17px]">
+            <div v-for="n in 3" :key="`modal-skel-${n}`">
+              <div class="mb-[6px] flex justify-between">
+                <span class="skeleton h-[11px] w-[45%] rounded-full"></span>
+                <span class="skeleton h-[11px] w-[10%] rounded-full"></span>
+              </div>
+              <div class="skeleton h-[6px] w-full rounded-full"></div>
+            </div>
+          </div>
+
+          <!-- ERROR -->
+          <p v-else-if="errorModal" class="text-[12px] font-semibold text-red-500">
+            {{ errorModal }}
+          </p>
+
+          <!-- VACÍO -->
+          <p v-else-if="proyectosAsesor.length === 0" class="text-[12px] text-slate-400">
+            Este asesor no tiene cierres en el periodo seleccionado.
+          </p>
+
+          <!-- LISTA DE PROYECTOS -->
+          <div v-else class="flex flex-col gap-[17px]">
+            <div v-for="p in proyectosAsesor" :key="p.name" class="animate-[fadeIn_0.35s_ease]">
+              <div class="mb-[6px] flex justify-between text-[12px] text-slate-500">
+                <span class="truncate pr-3">{{ p.name }}</span>
+                <strong class="text-slate-900">
+                  {{ p.value }} {{ p.value === 1 ? 'cierre' : 'cierres' }}
+                </strong>
+              </div>
+
+              <div class="h-[6px] overflow-hidden rounded-full bg-slate-100">
+                <span class="block h-full rounded-full bg-[#2d8c4a] transition-[width] duration-700 ease-out"
+                  :style="{ width: `${p.percent}%` }"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- FOOTER -->
+        <div
+          class="flex items-center justify-between rounded-b-2xl border-t border-slate-100 bg-slate-50/60 px-6 py-3">
+          <span class="text-[11px] text-slate-400">
+            {{ proyectosAsesor.length }} {{ proyectosAsesor.length === 1 ? 'proyecto' : 'proyectos' }}
+          </span>
+          <span class="text-[12px] text-slate-500">
+            Total:
+            <strong class="text-[#2d8c4a]">{{ asesorSeleccionado?.cierres }}</strong>
+          </span>
+        </div>
+      </div>
     </div>
   </div>
 </template>

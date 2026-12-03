@@ -6,7 +6,7 @@ import {
   ref,
   watch,
 } from 'vue';
-
+import { useRouter } from 'vue-router';
 // 📸 NUEVO
 import { toCanvas } from 'html-to-image';
 
@@ -46,6 +46,7 @@ interface Kpi {
   description: string;
   icon: 'users' | 'target' | 'calendar' | 'check' | 'x' | 'flag';
   colorClass: string;
+  fase?: 1 | 2; // 👈 agrega esta línea
 }
 
 interface LeadEtapa {
@@ -583,6 +584,12 @@ export default defineComponent({
     // AUTH STORE
     // =========================================================
     const authStore = useAuthStore();
+
+    const router = useRouter();
+
+    const irAClientesPorFase = (fase: 1 | 2) => {
+      router.push({ name: 'clients', query: { fase: String(fase) } });
+    };
     const esAgent = computed(() => authStore.isAgent);
     const esDerivador = computed(() => authStore.isDerivador);
     const idEmpleadoDelAgent = computed(() => authStore.idEmploye);
@@ -786,6 +793,7 @@ export default defineComponent({
         description: 'Leads de primera fase',
         icon: 'users',
         colorClass: 'kpi-green',
+        fase: 1, // 👈
       },
       {
         label: 'Oportunidades',
@@ -794,6 +802,7 @@ export default defineComponent({
         description: 'Leads de segunda fase',
         icon: 'target',
         colorClass: 'kpi-black',
+        fase: 2, // 👈
       },
       // ✅ NUEVO
       {
@@ -1888,7 +1897,7 @@ export default defineComponent({
       // Por proyecto
       leadsPorProyectoVista,
       totalLeadsProyectos,
-
+irAClientesPorFase,
       // Reasignados
       leadsReasignados,
       totalGeneralReasignados,

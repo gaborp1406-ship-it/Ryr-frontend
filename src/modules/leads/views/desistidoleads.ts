@@ -22,6 +22,7 @@ import {
 } from '../actions/lead.action';
 import type { IListarAsesoresResponse } from '@/modules/clients/interfaces/clients.interface';
 import { listarAsesores } from '@/modules/clients/actions/clients.action';
+import FiltroSelect from '@/modules/common/components/FiltroSelect.vue';
 
 const ETAPAS_REABRIBLES = [3, 8];
 const ETAPAS_FIJAS = [3, 8];
@@ -92,6 +93,7 @@ function fechaParaArchivo(): string {
 }
 
 export default defineComponent({
+  components: { FiltroSelect },
   setup() {
     const toast = useToast();
     const authStore = useAuthStore();
@@ -116,8 +118,9 @@ export default defineComponent({
 
     // Cliente
     const busqueda = ref('');
-    const proyectoSeleccionado = ref('');
-    const fuenteSeleccionada = ref('');
+    const proyectoSeleccionado = ref<string | undefined>('');
+    const fuenteSeleccionada = ref<string | undefined>('');
+    const exportEstadoContacto = ref<'' | 'contactado' | 'no_contactado' | undefined>('');
 
     // =========================================================
     // PAGINACIÓN
@@ -379,8 +382,6 @@ export default defineComponent({
     const exportIdAsesor = ref<number | undefined>(undefined);
     const exportFechaInicio = ref<string>('');
     const exportFechaFin = ref<string>('');
-    const exportEstadoContacto = ref<'' | 'contactado' | 'no_contactado'>('');
-
     const rangoFechasInvalido = computed(
       () =>
         !!exportFechaInicio.value &&
@@ -388,6 +389,25 @@ export default defineComponent({
         exportFechaInicio.value > exportFechaFin.value
     );
 
+    const opcionesAsesor = computed(() =>
+      asesores.value.map((a) => ({
+        value: a.id_asesor,
+        label: a.nombre_abrev || a.nombre,
+      }))
+    );
+
+    const opcionesProyecto = computed(() =>
+      proyectos.value.map((p) => ({ value: p, label: p }))
+    );
+
+    const opcionesFuente = computed(() =>
+      fuentes.value.map((f) => ({ value: f, label: f }))
+    );
+
+    const opcionesEstadoContacto: { value: 'contactado' | 'no_contactado'; label: string }[] = [
+      { value: 'contactado', label: 'Contactado' },
+      { value: 'no_contactado', label: 'No contactado' },
+    ];
     function abrirModalExportar() {
       // Se precargan con lo que ya está filtrado en pantalla
       exportIdAsesor.value = idAsesorSeleccionado.value;
@@ -642,7 +662,10 @@ export default defineComponent({
       cambiarAsesor,
       aplicarFiltros,
       limpiarFiltros,
-
+opcionesAsesor,
+opcionesProyecto,
+opcionesFuente,
+opcionesEstadoContacto,
       // exportar excel
       modalExportarAbierto,
       exportando,

@@ -8,9 +8,14 @@ import {
 } from "../../actions/clientsAsignar.action";
 import {
   actualizarLeadDniProyecto,
+  cambiarProyectoPrincipal,
   listarProyectos,
+  listarProyectosLead,
 } from "../../actions/clients.action";
-import type { IListarProyectoResponse } from "../../interfaces/clients.interface";
+import type {
+  IListarProyectoResponse,
+  IProyectoLead,
+} from "../../interfaces/clients.interface";
 
 import { useAuthStore } from "@/modules/auth/stores/auth.store";
 
@@ -52,6 +57,89 @@ export default defineComponent({
         estadoReasignacion.value = null;
       } finally {
         loadingReasignacion.value = false;
+      }
+    };
+
+    // =========================================================
+    // PROYECTOS DEL LEAD (un lead puede tener varios)
+    // =========================================================
+    const proyectosLead = ref<IProyectoLead[]>([]);
+    const cambiandoPrincipal = ref(false);
+
+    const cargarProyectosLead = async () => {
+      try {
+        proyectosLead.value = await listarProyectosLead(props.idLead);
+      } catch (error) {
+        console.error("Error al listar proyectos del lead:", error);
+        proyectosLead.value = [];
+      }
+    };
+
+    // Texto del tooltip de cada proyecto: fuente y fecha en que preguntó
+    const detalleProyecto = (p: IProyectoLead): string => {
+      const partes: string[] = [];
+      if (p.fuente) partes.push(`Fuente: ${p.fuente}`);
+      if (p.fecha_creacion) partes.push(`Registrado: ${p.fecha_creacion}`);
+      return partes.join(" · ");
+    };
+
+    const hacerPrincipal = async (proyecto: IProyectoLead) => {
+      if (cambiandoPrincipal.value || proyecto.es_principal) return;
+
+      if (!authStore.idEmploye) {
+        Swal.fire({
+          icon: "error",
+          title: "Ocurrió un error",
+          text: "No se encontró el usuario de sesión.",
+          confirmButtonColor: "#dc2626",
+        });
+        return;
+      }
+
+      const result = await Swal.fire({
+        title: "¿Cambiar proyecto principal?",
+        text: `"${proyecto.proyecto}" pasará a ser el proyecto principal de este lead.`,
+        icon: "question",
+        showCancelButton: true,
+        confirmButtonText: "Sí, cambiar",
+        cancelButtonText: "Cancelar",
+        confirmButtonColor: "#16a34a",
+        cancelButtonColor: "#64748b",
+        reverseButtons: true,
+      });
+
+      if (!result.isConfirmed) return;
+
+      try {
+        cambiandoPrincipal.value = true;
+
+        const res = await cambiarProyectoPrincipal({
+          id_lead: props.idLead,
+          id_proyecto: proyecto.id_proyecto,
+          usuario_modificacion: authStore.idEmploye,
+        });
+
+        await cargarInformacion();
+
+        await Swal.fire({
+          icon: "success",
+          title: "Proyecto principal actualizado",
+          text: res.mensaje,
+          confirmButtonColor: "#16a34a",
+          timer: 1800,
+          timerProgressBar: true,
+        });
+
+        emit("lead-actualizado");
+      } catch (error: any) {
+        Swal.fire({
+          icon: "error",
+          title: "Ocurrió un error",
+          text: error?.message ?? "No fue posible cambiar el proyecto principal.",
+          confirmButtonColor: "#dc2626",
+        });
+      } finally {
+        cambiandoPrincipal.value = false;
       }
     };
 
@@ -238,7 +326,10 @@ export default defineComponent({
         loading.value = true;
         lead.value = await obtenerDetalleLeadCliente(props.idLead);
 
-        await cargarEstadoReasignacion();
+        await Promise.all([
+          cargarEstadoReasignacion(),
+          cargarProyectosLead(),
+        ]);
       } catch (error) {
         console.error(error);
       } finally {
@@ -379,6 +470,13 @@ export default defineComponent({
       loadingReasignacion,
       cargarEstadoReasignacion,
       authStore,
+
+      // proyectos del lead
+      proyectosLead,
+      cambiandoPrincipal,
+      detalleProyecto,
+      hacerPrincipal,
+
       // edición
       editando,
       guardando,

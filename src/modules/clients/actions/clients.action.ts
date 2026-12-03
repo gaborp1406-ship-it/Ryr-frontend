@@ -2,20 +2,20 @@ import { automatizateApiNest } from '@/api/automatizateApiNest';
 import { isAxiosError } from 'axios';
 
 import type {
-
   IActualizarLeadDniProyectoRequest,
   IActualizarLeadDniProyectoResponse,
-  IClientePotencial,
+  ICambiarProyectoPrincipalRequest,
+  ICambiarProyectoPrincipalResponse,
   IEmbudoCliente,
   IEtapaActualLeadResponse,
-
   IListarAsesoresActivosResponse,
-
   IListarAsesoresResponse,
   IListarClientesPotencialesRequest,
+  IListarClientesPotencialesResponse,
   IListarEtapasResponse,
   IListarOpcionesResponse,
   IListarProyectoResponse,
+  IProyectoLead,
   IReasignarLeadRequest,
   IReasignarLeadResponse,
 } from '../interfaces/clients.interface';
@@ -40,6 +40,7 @@ export const listarOpciones = async (
     throw error;
   }
 };
+
 export const actualizarLeadDniProyecto = async (
   payload: IActualizarLeadDniProyectoRequest
 ): Promise<IActualizarLeadDniProyectoResponse> => {
@@ -123,6 +124,7 @@ export const exportarClientesPotenciales = async (
     throw error;
   }
 };
+
 export const listarAsesores = async (): Promise<IListarAsesoresResponse[]> => {
   try {
     const { data } = await automatizateApiNest.get(
@@ -142,17 +144,13 @@ export const listarAsesores = async (): Promise<IListarAsesoresResponse[]> => {
   }
 };
 
-
 export const listarAsesoresActivos = async (): Promise<IListarAsesoresActivosResponse[]> => {
   try {
     const { data } = await automatizateApiNest.get(
       '/asesor/listar-asesores-activos'
     );
 
-
     return data;
-
-
   } catch (error) {
     if (isAxiosError(error)) {
       throw new Error(
@@ -161,10 +159,7 @@ export const listarAsesoresActivos = async (): Promise<IListarAsesoresActivosRes
       );
     }
 
-
     throw error;
-
-
   }
 };
 
@@ -179,6 +174,7 @@ export const obtenerEmbudoCliente = async (idLead: number): Promise<IEmbudoClien
     throw error;
   }
 };
+
 export const reasignarLead = async (
   payload: IReasignarLeadRequest
 ): Promise<IReasignarLeadResponse> => {
@@ -200,6 +196,7 @@ export const reasignarLead = async (
     throw error;
   }
 };
+
 export const listarProyectos = async (
   idEmpresa: number
 ): Promise<IListarProyectoResponse[]> => {
@@ -221,10 +218,10 @@ export const listarProyectos = async (
   }
 };
 
-
+// Ahora devuelve { items, paginacion } en vez de un arreglo plano
 export const listarClientesPotenciales = async (
   payload: IListarClientesPotencialesRequest
-): Promise<IClientePotencial[]> => {
+): Promise<IListarClientesPotencialesResponse> => {
   try {
     const { data } = await automatizateApiNest.post(
       '/lead/listar-clientes-potenciales',
@@ -244,7 +241,6 @@ export const listarClientesPotenciales = async (
   }
 };
 
-// NUEVO
 export const listarEtapas = async (
   idFase?: number | null
 ): Promise<IListarEtapasResponse[]> => {
@@ -288,3 +284,31 @@ export const obtenerEtapaActualLead = async (
   }
 };
 
+
+export const listarProyectosLead = async (
+  idLead: number
+): Promise<IProyectoLead[]> => {
+  try {
+    const { data } = await automatizateApiNest.get(`/lead/proyectos-lead/${idLead}`);
+    return data;
+  } catch (error) {
+    if (isAxiosError(error)) {
+      throw new Error(error.response?.data?.message ?? 'Error al listar los proyectos del lead.');
+    }
+    throw error;
+  }
+};
+
+export const cambiarProyectoPrincipal = async (
+  payload: ICambiarProyectoPrincipalRequest
+): Promise<ICambiarProyectoPrincipalResponse> => {
+  try {
+    const { data } = await automatizateApiNest.post('/lead/cambiar-proyecto-principal', payload);
+    return data;
+  } catch (error) {
+    if (isAxiosError(error)) {
+      throw new Error(error.response?.data?.message ?? 'Error al cambiar el proyecto principal.');
+    }
+    throw error;
+  }
+};

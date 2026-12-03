@@ -377,40 +377,56 @@ export default defineComponent({
       tiempo: "-",
     });
 
-    function formatTiempoContacto(
-      valor:
-        | string
-        | {
-          hours?: number;
-          minutes?: number;
-          seconds?: number;
-          milliseconds?: number;
-        }
-        | null
-        | undefined
-    ): string {
-      if (!valor) return "-";
-
-      let horas = 0;
-      let minutos = 0;
-      let segundos = 0;
-
-      if (typeof valor === "object") {
-        horas = Number(valor.hours ?? 0);
-        minutos = Number(valor.minutes ?? 0);
-        segundos = Math.floor(Number(valor.seconds ?? 0));
-      } else {
-        const match = valor.match(/^(\d+):(\d{2}):(\d{2})/);
-
-        if (!match) return valor;
-
-        horas = Number(match[1]);
-        minutos = Number(match[2]);
-        segundos = Number(match[3]);
+  
+function formatTiempoContacto(
+  valor:
+    | string
+    | {
+        days?: number;
+        hours?: number;
+        minutes?: number;
+        seconds?: number;
+        milliseconds?: number;
       }
+    | null
+    | undefined
+): string {
+  if (valor == null || valor === "") return "-";
 
-      return `${horas} h ${minutos} min ${segundos} s`;
-    }
+  let dias = 0;
+  let horas = 0;
+  let minutos = 0;
+  let segundos = 0;
+
+  if (typeof valor === "object") {
+    dias = Number(valor.days ?? 0);
+    horas = Number(valor.hours ?? 0);
+    minutos = Number(valor.minutes ?? 0);
+    segundos = Math.floor(Number(valor.seconds ?? 0));
+  } else {
+    // Formato PostgreSQL: 6 days 01:31:29.609095
+    const match = valor.match(
+      /^(?:(-?\d+)\s+days?\s+)?(-?\d+):(\d{2}):(\d{2})/
+    );
+
+    if (!match) return valor;
+
+    dias = Number(match[1] ?? 0);
+    horas = Number(match[2] ?? 0);
+    minutos = Number(match[3] ?? 0);
+    segundos = Number(match[4] ?? 0);
+  }
+
+  const partes: string[] = [];
+
+  if (dias !== 0) partes.push(`${dias} día${Math.abs(dias) !== 1 ? "s" : ""}`);
+  if (horas !== 0) partes.push(`${horas} h`);
+  if (minutos !== 0) partes.push(`${minutos} min`);
+  if (segundos !== 0) partes.push(`${segundos} s`);
+
+  return partes.length > 0 ? partes.join(" ") : "0 s";
+}
+
     function onPrimerContactoCargado(payload: {
       fecha: string;
       hora: string;

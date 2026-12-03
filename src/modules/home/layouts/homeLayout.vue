@@ -72,13 +72,9 @@ onUnmounted(() => {
 
 .app-wrapper {
   display: grid;
-  /* antes: 264px 1fr 88px  -> la tercera columna no tenía ningún
-     elemento asociado (.app-profile ya no existe en el template),
-     así que el content-wrapper (y por tanto el topbar) se quedaba
-     88px corto del borde derecho. */
   grid-template-columns: 264px 1fr;
   min-height: 100vh;
-  background: #ffffff;
+  background: #f5f5f6;
   transition: grid-template-columns 0.35s cubic-bezier(.4, 0, .2, 1);
 }
 
@@ -101,6 +97,7 @@ onUnmounted(() => {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
+  background: #f5f5f6;
 }
 
 .content-wrapper__body {

@@ -4,9 +4,10 @@ import { useAuthStore } from '@/modules/auth/stores/auth.store';
 import type { ILeadDiario, IListarOpcionesResponse, IListarProyectoResponse } from '../interfaces/lead.interface';
 import { crearLead, listarLeadsDiarios, listarOpciones, listarProyectos } from '../actions/lead.action';
 import ModalImportacion from '../components/modalimportacion.vue';
+import FiltroSelect from '@/modules/common/components/FiltroSelect.vue';
 
 export default defineComponent({
-  components: { ModalImportacion },
+  components: { ModalImportacion, FiltroSelect },
 
   setup() {
     const toast = useToast();
@@ -131,21 +132,32 @@ export default defineComponent({
       mostrarModalImportacion.value = true;
     };
 
-    const nuevoLead = reactive({
+    const nuevoLead = reactive<{
+      proyecto: number | '' | undefined;
+      nombre: string;
+      dni: string;
+      telefono: string;
+      fuente: number | '' | undefined;
+    }>({
       proyecto: '',
       nombre: '',
       dni: '',
       telefono: '',
       fuente: '',
     });
-
     // Filtra el nombre: solo letras y espacios (nada de números)
     const onNombreInput = (event: Event) => {
       const input = event.target as HTMLInputElement;
       const valorLimpio = input.value.replace(/[0-9]/g, '');
       nuevoLead.nombre = valorLimpio;
     };
+const opcionesProyecto = computed(() =>
+  proyectos.value.map((p) => ({ value: p.id_proyecto, label: p.nombre }))
+);
 
+const opcionesFuenteSelect = computed(() =>
+  opcionesFuente.value.map((o) => ({ value: o.id, label: o.nombre }))
+);
     // Filtra el DNI: solo dígitos, máximo 10
     const onDniInput = (event: Event) => {
       const input = event.target as HTMLInputElement;
@@ -154,17 +166,36 @@ export default defineComponent({
     };
 
     // Filtra el teléfono: solo dígitos, máximo 9, sin espacios
-    const onTelefonoInput = (event: Event) => {
-      const input = event.target as HTMLInputElement;
-      const valorLimpio = input.value.replace(/\D/g, '').slice(0, 9);
-      nuevoLead.telefono = valorLimpio;
-    };
+// Teléfono: peruano (empieza con 9 → 9 dígitos) o extranjero (con "+" o cualquier otro inicio → 7 a 15 dígitos)
+const onTelefonoInput = (event: Event) => {
+  const input = event.target as HTMLInputElement;
+  const raw = input.value;
+  const esInternacional = raw.startsWith('+');
+  const digitos = raw.replace(/\D/g, '');
 
+  let valor: string;
+  if (esInternacional) {
+    valor = '+' + digitos.slice(0, 15);
+  } else if (digitos.startsWith('9')) {
+    valor = digitos.slice(0, 9);
+  } else {
+    valor = digitos.slice(0, 15);
+  }
+
+  nuevoLead.telefono = valor;
+  input.value = valor; // mantiene el input sincronizado con lo filtrado
+};
+
+const telefonoValido = (tel: string): boolean => {
+  if (tel.startsWith('+')) return /^\+\d{7,15}$/.test(tel); // internacional
+  if (tel.startsWith('9')) return /^9\d{8}$/.test(tel);     // Perú
+  return /^\d{7,15}$/.test(tel);                            // otros países
+};
     // Validación final antes de guardar
     const validarFormulario = (): boolean => {
       const nombreRegex = /^[A-Za-zÁÉÍÓÚÑáéíóúñ\s]+$/;
       const dniRegex = /^\d{8,10}$/;
-      const telefonoRegex = /^\d{9}$/;
+      
 
       if (!nombreRegex.test(nuevoLead.nombre.trim())) {
         toast.warning('El nombre no debe contener números');
@@ -177,10 +208,14 @@ export default defineComponent({
         return false;
       }
 
-      if (!telefonoRegex.test(nuevoLead.telefono)) {
-        toast.warning('El teléfono debe tener exactamente 9 dígitos, sin espacios');
-        return false;
-      }
+    if (!telefonoValido(nuevoLead.telefono)) {
+  toast.warning(
+    nuevoLead.telefono.startsWith('9')
+      ? 'Los números peruanos (que empiezan con 9) deben tener exactamente 9 dígitos'
+      : 'Teléfono inválido. Si es extranjero use +código de país (7 a 15 dígitos)'
+  );
+  return false;
+}
 
       return true;
     };
@@ -336,7 +371,8 @@ export default defineComponent({
       asesorSeleccionado,
       search,
       totalHoy,
-
+opcionesProyecto,
+opcionesFuenteSelect,
       onNombreInput,
       onDniInput,
       onTelefonoInput,

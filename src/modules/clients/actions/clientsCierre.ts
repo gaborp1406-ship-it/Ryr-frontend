@@ -23,6 +23,101 @@ export const actualizarChecklistNegociacion = async (
     throw error;
   }
 };
+// =====================================================
+// 1) AGREGAR a: ../interfaces/clients.cierre.interface.ts
+// =====================================================
+
+export type TMoneda = "USD" | "PEN"; // dólares | soles
+
+export interface IDatosCierre {
+  id?: number;
+  id_etapa_cierre: number;
+  moneda: TMoneda;
+  id_proyecto: number | null;
+  numero_departamento: string;
+  fecha_cierre: string; // "YYYY-MM-DD"
+  monto_departamento: number | null;
+  separacion_pagada: number | null;
+  observaciones: string | null;
+  incluye_estacionamiento: boolean;
+  numero_estacionamiento: string | null;
+  monto_estacionamiento: number | null;
+}
+
+// Forma de pago definida en la etapa de Negociación (solo lectura en Cierre)
+export interface IFormaPagoNegociacion {
+  id: number;
+  nombre: string;
+}
+
+// Respuesta de GET /lead/etapa-cierre/datos/:id_etapa_cierre
+export interface IDatosCierreResponse {
+  datos_cierre: boolean;                 // flag de com_leads_etapa_cierre
+  datos: IDatosCierre | null;            // null si aún no se registraron
+  forma_pago: IFormaPagoNegociacion | null;
+}
+
+export type IGuardarDatosCierreRequest = Omit<IDatosCierre, "id">;
+
+export interface IGuardarDatosCierreResponse {
+  id: number;
+}
+
+// En IChecklistCierre agrega (opcional, si tu query del checklist lo devuelve):
+//   datos_cierre?: boolean;
+
+// =====================================================
+// 2) AGREGAR a: ../actions/clientsCierre.ts
+//    (suma IDatosCierreResponse, IGuardarDatosCierreRequest e
+//     IGuardarDatosCierreResponse al import type de arriba)
+// =====================================================
+
+// DATOS DEL CIERRE - OBTENER (incluye la forma de pago de Negociación)
+export const obtenerDatosCierre = async (
+  id_etapa_cierre: number
+): Promise<IDatosCierreResponse> => {
+  try {
+    const { data } = await automatizateApiNest.get(
+      `/lead/etapa-cierre/datos/${id_etapa_cierre}`
+    );
+
+    return data;
+  } catch (error) {
+    if (isAxiosError(error)) {
+      throw new Error(
+        error.response?.data?.message ??
+        "Error al obtener los datos del cierre."
+      );
+    }
+
+    throw error;
+  }
+};
+
+// DATOS DEL CIERRE - GUARDAR (crea o edita)
+export const guardarDatosCierre = async (
+  payload: IGuardarDatosCierreRequest
+): Promise<IGuardarDatosCierreResponse> => {
+  try {
+    const { data } = await automatizateApiNest.post(
+      "/lead/etapa-cierre/datos",
+      payload
+    );
+
+    return data;
+  } catch (error) {
+    if (isAxiosError(error)) {
+      const message = error.response?.data?.message;
+      throw new Error(
+        Array.isArray(message)
+          ? message.join(", ")
+          : message ?? "Error al guardar los datos del cierre."
+      );
+    }
+
+    throw error;
+  }
+};
 
 export const obtenerChecklistCierre = async (
   id_lead: number

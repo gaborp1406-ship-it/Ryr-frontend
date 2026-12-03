@@ -1,8 +1,13 @@
 import { defineComponent, ref, computed, onMounted } from "vue";
 import Swal from "sweetalert2";
-import type { IChecklistCierre, IDocumentoCierre } from "../../interfaces/clients.cierre.interface";
-import type { IListarOpcionesResponse } from "../../interfaces/clients.interface";
-import { listarOpciones } from "../../actions/clients.action";
+import type {
+  IChecklistCierre,
+  IDocumentoCierre,
+ 
+} from "../../interfaces/clients.cierre.interface";
+
+import type { IListarOpcionesResponse, IListarProyectoResponse } from "../../interfaces/clients.interface";
+import { listarOpciones, listarProyectos } from "../../actions/clients.action";
 import {
   actualizarChecklistNegociacion,
   finalizarEtapaCierre,
@@ -11,8 +16,12 @@ import {
   registrarDocumentoCierre,
   obtenerDocumentosCierre,
   eliminarDocumentoCierre,
+  obtenerDatosCierre,
+  type IDatosCierre,
+  type IFormaPagoNegociacion,
 } from "../../actions/clientsCierre";
 import { useAuthStore } from "@/modules/auth/stores/auth.store";
+import ModalDatosCierre from "./ModalDatosCierre.vue";
 
 interface Paso {
   id: string;
@@ -28,11 +37,19 @@ interface Paso {
 }
 
 export default defineComponent({
+  components: { ModalDatosCierre },
+
   props: {
     idLead: {
       type: Number,
       required: true,
     },
+    // Datos informativos que se muestran arriba del modal de datos del cierre
+    cliente: { type: String, default: "" },
+    fuente: { type: String, default: "" },
+    asesor: { type: String, default: "" },
+    // Empresa para listar los proyectos
+    idEmpresa: { type: Number, required: true },
   },
 
   emits: ["etapa-finalizada"],
@@ -44,7 +61,6 @@ export default defineComponent({
     const checklistData = ref<IChecklistCierre | null>(null);
     const idLeadEtapa = ref<number | null>(null);
     const authStore = useAuthStore();
-
 
     const cierreFinalizado = computed(() => checklistData.value?.estado === true);
     const pasos = ref<Paso[]>([
@@ -98,14 +114,63 @@ export default defineComponent({
       return !cierreFinalizado.value;
     });
     const flujoCompletado = computed(() => {
-      return (
-        pasos.value.every((paso) => paso.completado === true)
-      );
+      return pasos.value.every((paso) => paso.completado === true);
     });
+
+    // ==== Datos del cierre (depto, estacionamiento, montos) ====
+    const datosCierre = ref<IDatosCierre | null>(null);
+    const formaPago = ref<IFormaPagoNegociacion | null>(null); // viene de Negociación
+    const proyectos = ref<IListarProyectoResponse[]>([]);
+    const mostrarModalDatos = ref(false);
+    const tieneDatosCierre = computed(() => !!datosCierre.value);
+
+    // Un cierre ya finalizado SIN datos (cierres antiguos) también puede registrarlos.
+    // Si ya tiene datos y está finalizado, solo el admin los edita.
+    const puedeEditarDatos = computed(
+      () => authStore.isAdmin || !cierreFinalizado.value || !tieneDatosCierre.value
+    );
+
+    // Resumen para los chips
+    const resumenDatos = computed(() => {
+      const d = datosCierre.value;
+      if (!d) return null;
+
+      const proyecto =
+        proyectos.value.find((p) => p.id_proyecto === d.id_proyecto)?.nombre ?? "—";
+      const montoDepto = Number(d.monto_departamento ?? 0);
+      const montoEstac = d.incluye_estacionamiento
+        ? Number(d.monto_estacionamiento ?? 0)
+        : 0;
+
+      return {
+        proyecto,
+        departamento: d.numero_departamento,
+        estacionamiento: d.incluye_estacionamiento
+          ? d.numero_estacionamiento || "Sí"
+          : "No",
+        montoDepto: formatearMoneda(montoDepto, d.moneda),
+        total: formatearMoneda(montoDepto + montoEstac, d.moneda),
+        pago: formaPago.value?.nombre ?? "—",
+      };
+    });
+
+    // USD = dólares (US$), PEN = soles (S/)
+    function formatearMoneda(valor: number, moneda: string | undefined) {
+      const simbolo = moneda === "PEN" ? "S/" : "US$";
+      return (
+        simbolo +
+        " " +
+        valor.toLocaleString("en-US", {
+          minimumFractionDigits: 0,
+          maximumFractionDigits: 2,
+        })
+      );
+    }
 
     const mostrarAcciones = computed(() => {
       return (
         checklistData.value?.estado !== true &&
+        tieneDatosCierre.value &&
         flujoCompletado.value
       );
     });
@@ -147,7 +212,7 @@ export default defineComponent({
           checklistData.value = data[0];
           idLeadEtapa.value = data[0].id_lead_etapa;
           sincronizarDatos(data[0]);
-          await cargarDocumentos();
+          await Promise.all([cargarDocumentos(), cargarDatosCierre()]);
         }
       } catch (error) {
         errores.value =
@@ -156,6 +221,30 @@ export default defineComponent({
       } finally {
         cargando.value = false;
       }
+    }
+
+    async function cargarDatosCierre() {
+      if (!idEtapaCierre.value) return;
+      try {
+        const res = await obtenerDatosCierre(idEtapaCierre.value);
+        datosCierre.value = res.datos;
+        formaPago.value = res.forma_pago;
+      } catch (error) {
+        console.error("Error cargando datos de cierre:", error);
+      }
+    }
+
+    async function cargarProyectos() {
+      try {
+        proyectos.value = await listarProyectos(1);
+      } catch (error) {
+        console.error("Error cargando proyectos:", error);
+      }
+    }
+
+    async function onDatosGuardados() {
+      mostrarModalDatos.value = false;
+      await cargarDatosCierre();
     }
 
     async function cargarDocumentos() {
@@ -242,6 +331,9 @@ export default defineComponent({
     async function toggle(paso: Paso) {
       if (paso.bloqueado || actualizando.value) return;
 
+      // Primero deben registrarse los datos del cierre
+      if (!tieneDatosCierre.value) return;
+
       // El paso de evidencia ya no se marca manualmente: se marca solo
       // cuando se registra un documento (ver confirmarSubidaDocumento).
       if (paso.requiereEvidencia) return;
@@ -251,7 +343,12 @@ export default defineComponent({
     }
 
     async function confirmarSubidaDocumento(paso: Paso) {
-      if (!paso.archivo || !paso.evidenciaPreview || !idEtapaCierre.value || !idLeadEtapa.value) {
+      if (
+        !paso.archivo ||
+        !paso.evidenciaPreview ||
+        !idEtapaCierre.value ||
+        !idLeadEtapa.value
+      ) {
         return;
       }
 
@@ -279,7 +376,7 @@ export default defineComponent({
         paso.evidenciaPreview = null;
         paso.evidenciaNombre = null;
 
-        await cargarChecklist(); // refresca checklist + lista de documentos
+        await cargarChecklist(); // refresca checklist + documentos + datos
       } catch (error) {
         errores.value =
           error instanceof Error ? error.message : "Error al subir el documento";
@@ -393,7 +490,6 @@ export default defineComponent({
     const finalizandoRealizado = ref(false);
     const ID_LISTADO_MOTIVOS_DESISTIO = 3;
 
-
     const puedeContactar = computed(() => authStore.isAgent);
 
     async function abrirModalDesistio() {
@@ -413,10 +509,7 @@ export default defineComponent({
             ? error.message
             : "Error al cargar los motivos de desistimiento";
 
-        console.error(
-          "Error cargando opciones de desistimiento:",
-          error
-        );
+        console.error("Error cargando opciones de desistimiento:", error);
       } finally {
         cargandoOpciones.value = false;
       }
@@ -430,6 +523,7 @@ export default defineComponent({
       motivoOtro.value = "";
       opcionesDesistio.value = [];
     }
+
     async function confirmarDesistio() {
       if (!motivoSeleccionado.value) return;
 
@@ -470,17 +564,15 @@ export default defineComponent({
             ? error.message
             : "Error al registrar el desistimiento";
 
-        console.error(
-          "Error registrando desistimiento:",
-          error
-        );
+        console.error("Error registrando desistimiento:", error);
       } finally {
         enviandoDesistio.value = false;
       }
     }
 
-
     async function marcarRealizado() {
+      if (!tieneDatosCierre.value) return;
+
       try {
         finalizandoRealizado.value = true;
         errores.value = null;
@@ -510,6 +602,7 @@ export default defineComponent({
     }
 
     onMounted(() => {
+      cargarProyectos();
       cargarChecklist();
     });
 
@@ -524,6 +617,16 @@ export default defineComponent({
       toggle,
       onArchivoSeleccionado,
       cancelarArchivoSeleccionado,
+      // datos del cierre
+      idEtapaCierre,
+      datosCierre,
+      formaPago,
+      proyectos,
+      resumenDatos,
+      mostrarModalDatos,
+      tieneDatosCierre,
+      puedeEditarDatos,
+      onDatosGuardados,
       // documentos
       documentos,
       cargandoDocumentos,
@@ -552,7 +655,7 @@ export default defineComponent({
       motivoOtro,
       puedeEliminarDocumento,
       puedeContactar,
-      flujoCompletado
+      flujoCompletado,
     };
   },
 });

@@ -67,11 +67,44 @@
 
       <!-- Checklist -->
       <div class="px-6 py-6">
+
+        <!-- DATOS DEL CIERRE (obligatorio; también aplica a cierres antiguos sin datos) -->
+        <div v-if="!tieneDatosCierre && (!cierreFinalizado || puedeEditarDatos)"
+          class="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border-2 border-dashed border-[#2d8c4a] bg-[#2d8c4a]/5 px-5 py-4">
+          <div>
+            <p class="text-sm font-semibold text-slate-900">Primero registra los datos del cierre</p>
+            <p class="text-xs text-slate-500">Depto, estacionamiento y monto de la venta.</p>
+          </div>
+          <button @click="mostrarModalDatos = true" :disabled="actualizando"
+            class="px-4 py-2 rounded-lg bg-[#2d8c4a] hover:bg-[#256e3c] text-white text-sm font-semibold transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed">
+            Registrar datos del cierre
+          </button>
+        </div>
+
+        <div v-else-if="resumenDatos"
+          class="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-[#2d8c4a] bg-[#2d8c4a]/5 px-5 py-4">
+          <div class="min-w-0">
+            <p class="text-sm font-semibold text-slate-900 mb-2">Datos del cierre registrados</p>
+            <div class="flex flex-wrap gap-2">
+              <span class="chip">Proyecto <b>{{ resumenDatos.proyecto }}</b></span>
+              <span class="chip">Depto <b>{{ resumenDatos.departamento }}</b></span>
+              <span class="chip">Estac. <b>{{ resumenDatos.estacionamiento }}</b></span>
+              <span class="chip">Monto depto <b>{{ resumenDatos.montoDepto }}</b></span>
+              <span class="chip">Total <b>{{ resumenDatos.total }}</b></span>
+              <span class="chip">Pago <b>{{ resumenDatos.pago }}</b></span>
+            </div>
+          </div>
+          <button v-if="puedeEditarDatos" @click="mostrarModalDatos = true" :disabled="actualizando"
+            class="px-4 py-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed">
+            Editar
+          </button>
+        </div>
+
         <ul class="space-y-2">
           <li v-for="(paso, i) in pasos" :key="paso.id">
 
             <button @click="toggle(paso)"
-              :disabled="actualizando || paso.bloqueado || paso.requiereEvidencia || cierreFinalizado"
+              :disabled="actualizando || paso.bloqueado || paso.requiereEvidencia || cierreFinalizado || !tieneDatosCierre"
               class="w-full flex items-center gap-3 px-4 py-3.5 rounded-xl border transition-colors duration-200 text-left disabled:opacity-40 disabled:cursor-not-allowed"
               :class="paso.completado
                 ? 'border-[#2d8c4a] bg-[#2d8c4a]/5'
@@ -209,7 +242,8 @@
               Desistió
             </button>
 
-            <button v-if="puedeContactar && !cierreFinalizado" @click="marcarRealizado" :disabled="actualizando || finalizandoRealizado"
+            <button v-if="puedeContactar && !cierreFinalizado" @click="marcarRealizado"
+              :disabled="actualizando || finalizandoRealizado || !tieneDatosCierre"
               class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-4 h-4">
                 <path d="M20 6 9 17l-5-5" />
@@ -225,6 +259,19 @@
     </div>
 
   </div>
+
+  <!-- MODAL DATOS DEL CIERRE -->
+  <ModalDatosCierre
+    :abierto="mostrarModalDatos"
+    :id-etapa-cierre="idEtapaCierre"
+    :datos="datosCierre"
+    :proyectos="proyectos"
+    :forma-pago="formaPago"
+    :cliente="cliente"
+    :fuente="fuente"
+    :asesor="asesor"
+    @cerrar="mostrarModalDatos = false"
+    @guardado="onDatosGuardados" />
 
   <!-- MODAL DESISTIO -->
   <div v-if="mostrarModalDesistio"
@@ -345,6 +392,23 @@
 <script src="./ClientsCierre.ts" lang="ts"></script>
 
 <style scoped>
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.75rem;
+  border-radius: 0.5rem;
+  border: 1px solid rgb(226 232 240);
+  background: white;
+  font-size: 0.75rem;
+  color: rgb(100 116 139);
+}
+
+.chip b {
+  color: rgb(15 23 42);
+  font-weight: 600;
+}
+
 .confetti-pieza {
   position: absolute;
   top: -20px;

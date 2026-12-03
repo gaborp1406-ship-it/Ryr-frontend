@@ -1,5 +1,5 @@
 import { computed, defineComponent, onMounted, onUnmounted, reactive, ref } from 'vue';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { useToast } from 'vue-toastification';
 import type {
   IClientePotencial,
@@ -21,16 +21,15 @@ import {
 } from '../actions/clients.action';
 import { useAuthStore } from '@/modules/auth/stores/auth.store';
 import { eventBus } from '@/modules/common/utils/eventBus';
-
-interface IComboOption {
-  id: number;
-  label: string;
-}
+import FiltroSelect from '@/modules/common/components/FiltroSelect.vue';
 
 export default defineComponent({
+  components: { FiltroSelect },
+
   setup() {
     const toast = useToast();
     const router = useRouter();
+    const route = useRoute();
     const authStore = useAuthStore();
     const cargando = ref(true);
     const clientes = ref<IClientePotencial[]>([]);
@@ -39,10 +38,12 @@ export default defineComponent({
     const proyectos = ref<IListarProyectoResponse[]>([]);
     const opcionesFuente = ref<IListarOpcionesResponse[]>([]);
     const etapas = ref<IListarEtapasResponse[]>([]);
-    const filtroAsesor = ref<IComboOption | null>(null);
-    const filtroProyecto = ref<IComboOption | null>(null);
-    const filtroFuente = ref<IComboOption | null>(null);
-    const filtroEtapa = ref<IComboOption | null>(null);
+
+    // Filtros: ahora guardan solo el id (undefined = todos)
+    const filtroAsesor = ref<number | undefined>(undefined);
+    const filtroProyecto = ref<number | undefined>(undefined);
+    const filtroFuente = ref<number | undefined>(undefined);
+    const filtroEtapa = ref<number | undefined>(undefined);
     const filtroFechaInicio = ref('');
     const filtroFechaFin = ref('');
 
@@ -65,16 +66,6 @@ export default defineComponent({
       cargarClientes();
     };
 
-    const queryAsesor = ref('');
-    const queryProyecto = ref('');
-    const queryFuente = ref('');
-    const queryEtapa = ref('');
-
-    const abiertoAsesor = ref(false);
-    const abiertoProyecto = ref(false);
-    const abiertoFuente = ref(false);
-    const abiertoEtapa = ref(false);
-
     // Carga las etapas de la fase activa
     const cargarEtapas = async () => {
       try {
@@ -89,129 +80,66 @@ export default defineComponent({
       if (filtroFase.value === fase) return;
       filtroFase.value = fase;
 
-      filtroEtapa.value = null;
-      queryEtapa.value = '';
+      filtroEtapa.value = undefined;
       await cargarEtapas();
 
       cargarClientes();
     };
 
-    const opcionesAsesorCombo = computed<IComboOption[]>(() =>
-      asesores.value.map((a) => ({ id: a.id_asesor, label: a.nombre }))
+    // =========================================================
+    // OPCIONES PARA <FiltroSelect>
+    // =========================================================
+    const opcionesAsesorCombo = computed(() =>
+      asesores.value.map((a) => ({ value: a.id_asesor, label: a.nombre }))
     );
 
-    const opcionesProyectoCombo = computed<IComboOption[]>(() =>
-      proyectos.value.map((p) => ({ id: p.id_proyecto, label: p.nombre }))
+    const opcionesProyectoCombo = computed(() =>
+      proyectos.value.map((p) => ({ value: p.id_proyecto, label: p.nombre }))
     );
 
-    const opcionesFuenteCombo = computed<IComboOption[]>(() =>
-      opcionesFuente.value.map((f) => ({ id: f.id, label: f.nombre }))
+    const opcionesFuenteCombo = computed(() =>
+      opcionesFuente.value.map((f) => ({ value: f.id, label: f.nombre }))
     );
 
-    const opcionesEtapaCombo = computed<IComboOption[]>(() =>
-      etapas.value.map((e) => ({ id: e.id, label: e.nombre }))
+    const opcionesEtapaCombo = computed(() =>
+      etapas.value.map((e) => ({ value: e.id, label: e.nombre }))
     );
 
-    const asesoresFiltrados = computed(() => {
-      const term = queryAsesor.value.trim().toLowerCase();
-      if (!term) return opcionesAsesorCombo.value;
-      return opcionesAsesorCombo.value.filter((o) =>
-        o.label.toLowerCase().includes(term)
-      );
-    });
-
-    const proyectosFiltrados = computed(() => {
-      const term = queryProyecto.value.trim().toLowerCase();
-      if (!term) return opcionesProyectoCombo.value;
-      return opcionesProyectoCombo.value.filter((o) =>
-        o.label.toLowerCase().includes(term)
-      );
-    });
-
-    const fuentesFiltradas = computed(() => {
-      const term = queryFuente.value.trim().toLowerCase();
-      if (!term) return opcionesFuenteCombo.value;
-      return opcionesFuenteCombo.value.filter((o) =>
-        o.label.toLowerCase().includes(term)
-      );
-    });
-
-    const etapasFiltradas = computed(() => {
-      const term = queryEtapa.value.trim().toLowerCase();
-      if (!term) return opcionesEtapaCombo.value;
-      return opcionesEtapaCombo.value.filter((o) =>
-        o.label.toLowerCase().includes(term)
-      );
-    });
-
-    const seleccionarAsesor = (opcion: IComboOption | null) => {
-      filtroAsesor.value = opcion;
-      queryAsesor.value = opcion?.label ?? '';
-      abiertoAsesor.value = false;
+    // Se llama cuando cualquier <FiltroSelect> cambia (ignora el valor recibido)
+    const onCambioFiltro = () => {
       cargarClientes();
     };
 
-    const seleccionarProyecto = (opcion: IComboOption | null) => {
-      filtroProyecto.value = opcion;
-      queryProyecto.value = opcion?.label ?? '';
-      abiertoProyecto.value = false;
-      cargarClientes();
-    };
-
-    const seleccionarFuente = (opcion: IComboOption | null) => {
-      filtroFuente.value = opcion;
-      queryFuente.value = opcion?.label ?? '';
-      abiertoFuente.value = false;
-      cargarClientes();
-    };
-
-    const seleccionarEtapa = (opcion: IComboOption | null) => {
-      filtroEtapa.value = opcion;
-      queryEtapa.value = opcion?.label ?? '';
-      abiertoEtapa.value = false;
-      cargarClientes();
-    };
-
-    const onInputAsesor = () => {
-      abiertoAsesor.value = true;
-      if (!queryAsesor.value) filtroAsesor.value = null;
-    };
-
-    const onInputProyecto = () => {
-      abiertoProyecto.value = true;
-      if (!queryProyecto.value) filtroProyecto.value = null;
-    };
-
-    const onInputFuente = () => {
-      abiertoFuente.value = true;
-      if (!queryFuente.value) filtroFuente.value = null;
-    };
-
-    const onInputEtapa = () => {
-      abiertoEtapa.value = true;
-      if (!queryEtapa.value) filtroEtapa.value = null;
-    };
-
+    // El template todavía puede llamarlo en los @click del contenedor: ya no hace falta
+    const abiertoFecha = ref(false);
     const cerrarCombos = () => {
-      abiertoAsesor.value = false;
-      abiertoProyecto.value = false;
-      abiertoFuente.value = false;
-      abiertoEtapa.value = false;
+      abiertoFecha.value = false;
     };
 
+    // =========================================================
+    // PAGINACIÓN (del lado del servidor)
+    // =========================================================
     const itemsPorPagina = 10;
     const paginaActual = ref(1);
+    const totalRegistros = ref(0);
 
     const totalPaginas = computed(() =>
-      Math.max(1, Math.ceil(clientes.value.length / itemsPorPagina))
+      Math.max(1, Math.ceil(totalRegistros.value / itemsPorPagina))
     );
 
-    const clientesPaginados = computed(() => {
-      const inicio = (paginaActual.value - 1) * itemsPorPagina;
-      return clientes.value.slice(inicio, inicio + itemsPorPagina);
-    });
-const verEmbudo = (idLead: number) =>
-  router.push({ name: 'client-funnel', params: { id: idLead } });
+    // Ya viene paginado desde el backend; se deja el alias para no tocar el template
+    const clientesPaginados = computed(() => clientes.value);
+
+    // Para el texto "Mostrando X–Y de N"
+    const rangoDesde = computed(() =>
+      totalRegistros.value === 0 ? 0 : (paginaActual.value - 1) * itemsPorPagina + 1
+    );
+    const rangoHasta = computed(() =>
+      Math.min(paginaActual.value * itemsPorPagina, totalRegistros.value)
+    );
+
+    const verEmbudo = (idLead: number) =>
+      router.push({ name: 'client-funnel', params: { id: idLead } });
 
     const paginasVisibles = computed(() => {
       const total = totalPaginas.value;
@@ -237,49 +165,69 @@ const verEmbudo = (idLead: number) =>
       return paginas;
     });
 
-    const irAPagina = (pagina: number | string) => {
-      if (typeof pagina !== 'number') return;
-      paginaActual.value = pagina;
-    };
-
-    const irPaginaAnterior = () => {
-      if (paginaActual.value > 1) paginaActual.value--;
-    };
-
-    const irPaginaSiguiente = () => {
-      if (paginaActual.value < totalPaginas.value) paginaActual.value++;
-    };
-
     let debounceTimer: ReturnType<typeof setTimeout> | null = null;
+    let ultimaPeticion = 0; // evita que una respuesta vieja pise a una más nueva
 
-    // silencioso = true: sin skeleton, sin errores en toast y sin volver a la página 1
-    const cargarClientes = async (silencioso = false) => {
+    // silencioso  : sin skeleton ni toasts de error
+    // resetPagina : vuelve a la página 1 (filtros). En cambio de página y refresco silencioso es false.
+    const cargarClientes = async (
+      silencioso = false,
+      resetPagina = !silencioso
+    ): Promise<void> => {
+      const idPeticion = ++ultimaPeticion;
+
+      if (resetPagina) paginaActual.value = 1;
       if (!silencioso) cargando.value = true;
 
       try {
-        clientes.value = await listarClientesPotenciales({
+        const { items, paginacion } = await listarClientesPotenciales({
           busqueda: search.value.trim() || undefined,
           fecha_inicio: filtroFechaInicio.value || undefined,
           fecha_fin: filtroFechaFin.value || undefined,
-          id_asesor: filtroAsesor.value?.id ?? null,
-          id_proyecto: filtroProyecto.value?.id ?? null,
-          id_fuente: filtroFuente.value?.id ?? null,
+          id_asesor: filtroAsesor.value ?? null,
+          id_proyecto: filtroProyecto.value ?? null,
+          id_fuente: filtroFuente.value ?? null,
           id_fase: filtroFase.value,
-          id_etapa: filtroEtapa.value?.id ?? null,
+          id_etapa: filtroEtapa.value ?? null,
+          limit: itemsPorPagina,
+          offset: (paginaActual.value - 1) * itemsPorPagina,
         });
 
-        if (silencioso) {
-          // solo retrocede si la página actual quedó fuera de rango
-          if (paginaActual.value > totalPaginas.value) {
-            paginaActual.value = totalPaginas.value;
-          }
-        } else {
-          paginaActual.value = 1;
+        if (idPeticion !== ultimaPeticion) return; // llegó una petición más nueva
+
+        // Si la página quedó vacía (ej: se reasignó el último lead de la última página),
+        // retrocede una página y vuelve a consultar.
+        if (items.length === 0 && paginacion.total > 0 && paginaActual.value > 1) {
+          paginaActual.value--;
+          return cargarClientes(silencioso, false);
         }
+
+        clientes.value = items;
+        totalRegistros.value = paginacion.total;
       } catch (error: any) {
         if (!silencioso) toast.error(error.message);
       } finally {
-        if (!silencioso) cargando.value = false;
+        if (!silencioso && idPeticion === ultimaPeticion) cargando.value = false;
+      }
+    };
+
+    const irAPagina = (pagina: number | string) => {
+      if (typeof pagina !== 'number' || pagina === paginaActual.value) return;
+      paginaActual.value = pagina;
+      cargarClientes(false, false);
+    };
+
+    const irPaginaAnterior = () => {
+      if (paginaActual.value > 1) {
+        paginaActual.value--;
+        cargarClientes(false, false);
+      }
+    };
+
+    const irPaginaSiguiente = () => {
+      if (paginaActual.value < totalPaginas.value) {
+        paginaActual.value++;
+        cargarClientes(false, false);
       }
     };
 
@@ -294,22 +242,17 @@ const verEmbudo = (idLead: number) =>
       search.value = '';
 
       if (!authStore.isAgent) {
-        filtroAsesor.value = null;
-        queryAsesor.value = '';
+        filtroAsesor.value = undefined;
       }
 
-      filtroProyecto.value = null;
-      filtroFuente.value = null;
-      filtroEtapa.value = null;
+      filtroProyecto.value = undefined;
+      filtroFuente.value = undefined;
+      filtroEtapa.value = undefined;
       // OJO: filtroFase se deja intacto a propósito, "Limpiar filtros"
       // no debe quitar la fase activa (Fase 1 / Fase 2).
 
       filtroFechaInicio.value = '';
       filtroFechaFin.value = '';
-
-      queryProyecto.value = '';
-      queryFuente.value = '';
-      queryEtapa.value = '';
 
       cargarClientes();
     };
@@ -341,13 +284,13 @@ const verEmbudo = (idLead: number) =>
 
     // Filtros propios del modal (independientes de los filtros de la tabla)
     const formExportar = reactive({
-      id_asesor: '' as number | '',
+      id_asesor: undefined as number | undefined,
       fecha_inicio: '',
       fecha_fin: '',
     });
 
     const abrirExportar = () => {
-      formExportar.id_asesor = '';
+      formExportar.id_asesor = undefined;
       formExportar.fecha_inicio = '';
       formExportar.fecha_fin = '';
       mostrarModalExportar.value = true;
@@ -470,12 +413,12 @@ const verEmbudo = (idLead: number) =>
     ];
 
     const formReasignar = reactive({
-      id_asesor: '' as number | '',
+      id_asesor: undefined as number | undefined,
       motivo: 'SIN_RESPUESTA',
       observacion: '',
     });
 
-    // Solo admin / derivador pueden reasignar
+    // Solo admin / derivador / jefe de ventas pueden reasignar
     const puedeReasignar = computed(
       () => authStore.isAdmin || authStore.isDerivador || authStore.isJefeVentas
     );
@@ -488,6 +431,14 @@ const verEmbudo = (idLead: number) =>
       asesoresActivos.value.filter(
         (a) => a.id_trabajador !== leadSeleccionado.value?.id_asesor
       )
+    );
+
+    // Opciones para el <FiltroSelect> del modal de reasignación
+    const opcionesAsesorReasignar = computed(() =>
+      asesoresDisponibles.value.map((a) => ({
+        value: a.id_trabajador,
+        label: a.nombre,
+      }))
     );
 
     // Se consulta cada vez que se abre el modal, porque el estado de los asesores cambia
@@ -505,7 +456,7 @@ const verEmbudo = (idLead: number) =>
 
     const abrirReasignar = (cliente: IClientePotencial) => {
       leadSeleccionado.value = cliente;
-      formReasignar.id_asesor = '';
+      formReasignar.id_asesor = undefined;
       formReasignar.motivo = 'SIN_RESPUESTA';
       formReasignar.observacion = '';
       mostrarModalReasignar.value = true;
@@ -557,7 +508,8 @@ const verEmbudo = (idLead: number) =>
     // TIEMPO REAL
     // =========================================================
 
-    // Quita la fila con animación
+    // Quita la fila con animación y luego refresca en silencio
+    // para rellenar la página y recalcular el total desde el servidor
     const quitarLeadConEfecto = (idLead: number) => {
       idsSaliendo.value = new Set(idsSaliendo.value).add(idLead);
 
@@ -568,9 +520,7 @@ const verEmbudo = (idLead: number) =>
         nuevo.delete(idLead);
         idsSaliendo.value = nuevo;
 
-        if (paginaActual.value > totalPaginas.value) {
-          paginaActual.value = totalPaginas.value;
-        }
+        cargarClientes(true);
       }, 400);
     };
 
@@ -590,6 +540,12 @@ const verEmbudo = (idLead: number) =>
     onMounted(async () => {
       eventBus.on('refrescar-leads', refrescarPorNotificacion);
       eventBus.on('lead-lost', onLeadPerdido);
+
+      const faseQuery = Number(route.query.fase);
+      if (faseQuery === 1 || faseQuery === 2) {
+        filtroFase.value = faseQuery;
+      }
+
       try {
         const [opciones, proyectosData, asesoresData] = await Promise.all([
           listarOpciones(1),
@@ -603,9 +559,8 @@ const verEmbudo = (idLead: number) =>
 
         if (authStore.isAgent) {
           const idPropio = authStore.idEmploye ?? null;
-          const propio = opcionesAsesorCombo.value.find((o) => o.id === idPropio) ?? null;
-          filtroAsesor.value = propio;
-          queryAsesor.value = propio?.label ?? '';
+          const propio = asesores.value.find((a) => a.id_asesor === idPropio);
+          filtroAsesor.value = propio?.id_asesor;
         }
 
         await cargarEtapas();
@@ -632,39 +587,32 @@ const verEmbudo = (idLead: number) =>
       filtroFechaInicio,
       filtroFechaFin,
       onCambioFecha,
-      queryAsesor,
-      queryProyecto,
-      queryFuente,
-      queryEtapa,
-      abiertoAsesor,
-      abiertoProyecto,
-      abiertoFuente,
-      abiertoEtapa,
-      asesoresFiltrados,
-      proyectosFiltrados,
-      fuentesFiltradas,
-      etapasFiltradas,
+      abiertoFecha,
+      cerrarCombos,
+
+      // filtros
       filtroAsesor,
       filtroProyecto,
       filtroFuente,
       filtroEtapa,
-      seleccionarAsesor,
-      seleccionarProyecto,
-      seleccionarFuente,
-      seleccionarEtapa,
-      onInputAsesor,
-      onInputProyecto,
-      onInputFuente,
-      onInputEtapa,
-      cerrarCombos,
+      opcionesAsesorCombo,
+      opcionesProyectoCombo,
+      opcionesFuenteCombo,
+      opcionesEtapaCombo,
+      onCambioFiltro,
       limpiarFiltros,
       hayFiltrosActivos,
       verLead,
       filtroFase,
       seleccionarFase,
+
+      // paginación
       clientesPaginados,
       paginaActual,
       totalPaginas,
+      totalRegistros,
+      rangoDesde,
+      rangoHasta,
       paginasVisibles,
       irAPagina,
       irPaginaAnterior,
@@ -675,7 +623,6 @@ const verEmbudo = (idLead: number) =>
       exportando,
       verEmbudo,
       formExportar,
-      opcionesAsesorCombo,
       abrirExportar,
       cerrarExportar,
       confirmarExportar,
@@ -697,6 +644,7 @@ const verEmbudo = (idLead: number) =>
       motivos,
       formReasignar,
       asesoresDisponibles,
+      opcionesAsesorReasignar,
       cargandoActivos,
       mostrarBotonReasignar,
       abrirReasignar,

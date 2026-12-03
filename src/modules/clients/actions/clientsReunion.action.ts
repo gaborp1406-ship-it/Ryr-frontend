@@ -1,6 +1,6 @@
 import { isAxiosError } from "axios";
 import { automatizateApiNest } from "@/api/automatizateApiNest";
-import type { IActualizarFechaHoraActividadRequest, IActualizarFechaHoraActividadResponse, IAgendarReunionRequest, IAgendarReunionResponse, IListarActividadLeadResponse, IObtenerInfoAgendarReuLeadResponse } from "../interfaces/clientsreunion.interface";
+import type { IActualizarFechaHoraActividadRequest, IActualizarFechaHoraActividadResponse, IAgendarReunionRequest, IAgendarReunionResponse, IGuardarInteresProyectosLeadRequest, IGuardarInteresProyectosLeadResponse, IListarActividadLeadResponse, IObtenerInfoAgendarReuLeadResponse } from "../interfaces/clientsreunion.interface";
 import type { IListarOpcionesResponse } from "../interfaces/clients.interface";
 
 
@@ -126,6 +126,35 @@ export const registrarFinActividad = async (payload: {
   }
 };
 
+
+export const guardarInteresProyectosLead = async (
+  payload: IGuardarInteresProyectosLeadRequest
+): Promise<IGuardarInteresProyectosLeadResponse> => {
+
+  try {
+
+    const { data } = await automatizateApiNest.post(
+      "/lead/guardar-interes-proyectos",
+      payload
+    );
+
+    return data;
+
+  } catch (error) {
+
+    if (isAxiosError(error)) {
+
+      throw new Error(
+        error.response?.data?.message ??
+        "Error al guardar el grado de interés."
+      );
+
+    }
+
+    throw error;
+  }
+
+};
 export const obtenerInfoAgendarReuLead = async (
   idLead: number
 ): Promise<IObtenerInfoAgendarReuLeadResponse[]> => {

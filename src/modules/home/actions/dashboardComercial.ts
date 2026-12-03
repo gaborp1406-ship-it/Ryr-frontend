@@ -212,6 +212,53 @@ export const contarCierresPorProyectoDashboard = async ({
   }
 };
 
+export interface IProyectoCierreAsesor {
+  id_proyecto: number;
+  proyecto: string;
+  cantidad_leads_cierre: number | string; // bigint puede llegar como string
+}
+
+export const listarProyectosCierrePorAsesorDashboard = async ({
+  idAsesor,
+  fechaInicio,
+  fechaFin,
+}: {
+  idAsesor: number;
+  fechaInicio?: string;
+  fechaFin?: string;
+}): Promise<IProyectoCierreAsesor[]> => {
+  try {
+    const params: Record<string, string | number> = {
+      id_asesor: idAsesor,
+    };
+
+    if (fechaInicio) {
+      params.fecha_inicio = fechaInicio;
+    }
+
+    if (fechaFin) {
+      params.fecha_fin = fechaFin;
+    }
+
+    const { data } = await automatizateApiNest.get(
+      '/dashboard/proyectos-cierre-por-asesor',
+      { params },
+    );
+
+    return data;
+
+  } catch (error) {
+    if (isAxiosError(error)) {
+      throw new Error(
+        error.response?.data?.message ??
+          'Error al listar los proyectos de cierre del asesor.',
+      );
+    }
+
+    throw error;
+  }
+};
+
 
 // ============================================================
 // 4. CIERRES POR FUENTE

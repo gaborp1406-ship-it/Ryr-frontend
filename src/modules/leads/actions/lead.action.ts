@@ -40,6 +40,94 @@ export const importarLeads = async (
   }
 };
 
+// interfaces (lead.interface.ts)
+export type TMoneda = 'USD' | 'PEN';
+
+export type TTipoVenta = "venta_normal" | "venta_cruzada";
+
+export interface IReporteCierresRequest {
+  fecha_inicio?: string | null;
+  fecha_fin?: string | null;
+  id_agente?: number | null;
+  tipo_venta?: TTipoVenta | null;
+  limit?: number | null;
+  offset?: number | null;
+}
+
+export interface IPaginacionCierres {
+  total: number;
+  limit: number | null;
+  offset: number;
+  tiene_mas: boolean;
+}
+
+export interface IReporteCierresResponse {
+  resumen: {
+    cierres: number;
+    con_estacionamiento: number;
+    pendientes_datos: number;
+  };
+  por_moneda: {
+    USD: IResumenMoneda;
+    PEN: IResumenMoneda;
+  };
+  paginacion: IPaginacionCierres; // <- nuevo
+  detalle: ICierreFila[];
+}
+
+export interface ICierreFila {
+  id_lead: number;
+  id_etapa_cierre: number;
+  nombre_cliente: string;
+  id_proyecto: number;
+  nombre_proyecto: string;
+  numero_departamento: string | null;
+  incluye_estacionamiento: boolean;
+  numero_estacionamiento: string | null;
+  nombre_fuente: string;
+  id_asesor: number;
+  nombre_asesor: string;
+  fecha_cierre: string;
+  moneda: TMoneda | null;
+  monto_departamento: number | null;
+  monto_estacionamiento: number;
+  monto_total: number;
+  tiene_datos: boolean;
+}
+
+export interface IResumenMoneda {
+  cierres: number;
+  total: number;
+  ticket_promedio: number;
+  por_asesor: { nombre: string; monto: number }[];
+  por_proyecto: { nombre: string; monto: number }[];
+}
+
+
+// action (lead.action.ts)
+export const obtenerReporteCierres = async (
+  payload: IReporteCierresRequest
+): Promise<IReporteCierresResponse> => {
+  try {
+    const { data } = await automatizateApiNest.post(
+      "/lead/reporte-cierres",
+      payload
+    );
+
+    return data;
+  } catch (error) {
+    if (isAxiosError(error)) {
+      throw new Error(
+        error.response?.data?.message ??
+        "Error al obtener el reporte de cierres."
+      );
+    }
+
+    throw error;
+  }
+};
+
+
 export const exportarCierres = async (
   fechaInicio?: string,
   fechaFin?: string,

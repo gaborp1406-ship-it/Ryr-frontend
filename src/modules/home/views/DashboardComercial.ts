@@ -3,6 +3,7 @@ import {
   ref,
   watch,
   onMounted,
+  onUnmounted,
   type PropType,
 } from 'vue';
 
@@ -15,6 +16,7 @@ import {
   contarTotalLeadsPorFuenteDashboard,
   contarTasaCierreDashboard,
   contarLeadsCruzadasDashboard,
+  listarProyectosCierrePorAsesorDashboard,
 } from '../actions/dashboardComercial';
 
 // ============================================================
@@ -35,6 +37,7 @@ interface BarItem {
 }
 
 interface Advisor {
+  id: number;
   name: string;
   initials: string;
   cierres: number;
@@ -94,7 +97,6 @@ export default defineComponent({
       }
       return fallback;
     };
-
 
     const firstItem = (data: any) => {
       if (Array.isArray(data)) return data[0] ?? {};
@@ -161,13 +163,11 @@ export default defineComponent({
           contarLeadsCruzadasDashboard(filtro),
         ]);
 
-
         proyectos.value = toBarItems(
           cierresProyecto,
           ['proyecto'],
           ['cantidad_leads_cierre'],
         );
-
 
         leadsPorFuente.value = toBarItems(
           totalLeadsFuente,
@@ -187,6 +187,7 @@ export default defineComponent({
           .map((item: any) => {
             const name = pickString(item, ['asesor']);
             return {
+              id: pickNumber(item, ['id_asesor']),
               name,
               initials: getInitials(name),
               cierres: pickNumber(item, ['cantidad_leads_cierre']),
@@ -266,16 +267,77 @@ export default defineComponent({
       }
     };
 
+    // ------------------------------------------------------------
+    // MODAL: PROYECTOS DE CIERRE POR ASESOR
+    // ------------------------------------------------------------
+    const modalAbierto = ref(false);
+    const asesorSeleccionado = ref<Advisor | null>(null);
+    const proyectosAsesor = ref<BarItem[]>([]);
+    const cargandoModal = ref(false);
+    const errorModal = ref<string | null>(null);
+    let ultimaPeticionModal = 0; // evita que una respuesta vieja pise a una nueva
+
+    const abrirDetalleAsesor = async (advisor: Advisor) => {
+      const idPeticion = ++ultimaPeticionModal;
+
+      asesorSeleccionado.value = advisor;
+      proyectosAsesor.value = [];
+      errorModal.value = null;
+      cargandoModal.value = true;
+      modalAbierto.value = true;
+
+      try {
+        const data = await listarProyectosCierrePorAsesorDashboard({
+          idAsesor: advisor.id,
+          fechaInicio: props.fechaInicio || undefined,
+          fechaFin: props.fechaFin || undefined,
+        });
+
+        if (idPeticion !== ultimaPeticionModal) return;
+
+        proyectosAsesor.value = toBarItems(
+          data,
+          ['proyecto'],
+          ['cantidad_leads_cierre'],
+        );
+      } catch (err) {
+        if (idPeticion !== ultimaPeticionModal) return;
+
+        errorModal.value =
+          err instanceof Error
+            ? err.message
+            : 'No se pudo cargar el detalle del asesor.';
+      } finally {
+        if (idPeticion === ultimaPeticionModal) cargandoModal.value = false;
+      }
+    };
+
+    const cerrarModal = () => {
+      ultimaPeticionModal++; // descarta cualquier respuesta pendiente
+      modalAbierto.value = false;
+      asesorSeleccionado.value = null;
+    };
+
+    const onKeydown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && modalAbierto.value) cerrarModal();
+    };
+
     // Recargar automáticamente cuando el padre cambie fechas o asesor
     watch(
       () => [props.fechaInicio, props.fechaFin, props.idAsesor],
       () => {
+        if (modalAbierto.value) cerrarModal();
         cargarDashboard();
       },
     );
 
     onMounted(() => {
+      window.addEventListener('keydown', onKeydown);
       cargarDashboard();
+    });
+
+    onUnmounted(() => {
+      window.removeEventListener('keydown', onKeydown);
     });
 
     return {
@@ -286,6 +348,15 @@ export default defineComponent({
       leadsPorFuente,
       cierresPorFuente,
       advisors,
+
+      // modal de proyectos por asesor
+      modalAbierto,
+      asesorSeleccionado,
+      proyectosAsesor,
+      cargandoModal,
+      errorModal,
+      abrirDetalleAsesor,
+      cerrarModal,
     };
   },
 });

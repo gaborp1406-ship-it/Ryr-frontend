@@ -1,9 +1,24 @@
-import { defineComponent, ref, computed, onMounted } from "vue";
+import { defineComponent, ref, reactive, computed, onMounted } from "vue";
 import type { IListarActividadLeadResponse } from "../../interfaces/clientsreunion.interface";
-import { listarActividadesPorLead, obtenerInfoAgendarReuLead } from "../../actions/clientsReunion.action";
+import {
+  guardarInteresProyectosLead,
+  listarActividadesPorLead,
+  obtenerInfoAgendarReuLead,
+} from "../../actions/clientsReunion.action";
 import { finalizarEtapaContactoAgendarReunion } from "../../actions/clientsRealizarReunion";
 import type { IFinalizarEtapaContactoAgendarReunionRequest } from "../../interfaces/clientsrealizarreunion";
+import { listarProyectosLead } from "../../actions/clients.action";
+import type { IProyectoLead } from "../../interfaces/clients.interface";
 import { useAuthStore } from "@/modules/auth/stores/auth.store";
+
+// Etiqueta de cada nivel de interés (1 = menos interesado, 5 = más interesado)
+const ETIQUETAS_INTERES: Record<number, string> = {
+  1: "Nada interesado",
+  2: "Poco interesado",
+  3: "Medianamente interesado",
+  4: "Interesado",
+  5: "Muy interesado",
+};
 
 export default defineComponent({
   props: {
@@ -78,12 +93,78 @@ export default defineComponent({
       yaConvertido.value = info.some((item) => item.estado === true);
     }
 
+    // =========================================================
+    // GRADO DE INTERÉS POR PROYECTO (obligatorio para convertir)
+    // =========================================================
+    const proyectosLead = ref<IProyectoLead[]>([]);
+    const errorProyectos = ref<string | null>(null);
+
+    // id_proyecto -> grado de interés (1 a 5)
+    const intereses = reactive<Record<number, number>>({});
+
+    // Proyecto que quedará como principal al convertir
+    const principalElegido = ref<number | null>(null);
+
+    async function cargarProyectosLead() {
+      const idLead = Number(props.idLead);
+
+      if (!idLead) return;
+
+      errorProyectos.value = null;
+
+      try {
+        const lista = await listarProyectosLead(idLead);
+        proyectosLead.value = lista;
+
+        // Precarga lo que ya estuviera guardado y el principal actual
+        for (const p of lista) {
+          if (p.grado_interes) intereses[p.id_proyecto] = p.grado_interes;
+        }
+
+        principalElegido.value =
+          lista.find((p) => p.es_principal)?.id_proyecto ??
+          lista[0]?.id_proyecto ??
+          null;
+      } catch (e) {
+        proyectosLead.value = [];
+        errorProyectos.value =
+          e instanceof Error ? e.message : "No se pudieron cargar los proyectos del lead.";
+      }
+    }
+
+    const seleccionarInteres = (idProyecto: number, valor: number) => {
+      if (convirtiendo.value) return;
+      intereses[idProyecto] = valor;
+      errorConvertir.value = null;
+    };
+
+    const etiquetaInteres = (valor: number | undefined): string =>
+      valor ? `${valor} · ${ETIQUETAS_INTERES[valor]}` : "Sin marcar";
+
+    // Todos los proyectos del lead tienen un interés entre 1 y 5
+    const interesCompleto = computed(
+      () =>
+        proyectosLead.value.length > 0 &&
+        proyectosLead.value.every((p) => {
+          const v = intereses[p.id_proyecto];
+          return Number.isInteger(v) && v >= 1 && v <= 5;
+        })
+    );
+
+    const proyectosSinInteres = computed(() =>
+      proyectosLead.value.filter((p) => !intereses[p.id_proyecto])
+    );
+
     async function cargarDatos() {
       cargando.value = true;
       error.value = null;
 
       try {
-        await Promise.all([cargarReunion(), cargarInfoAgendarReu()]);
+        await Promise.all([
+          cargarReunion(),
+          cargarInfoAgendarReu(),
+          cargarProyectosLead(),
+        ]);
       } catch (e) {
         error.value =
           e instanceof Error ? e.message : "Error al cargar la información de la reunión.";
@@ -92,7 +173,9 @@ export default defineComponent({
       }
     }
 
-    // Convierte el lead en oportunidad llamando al endpoint de finalizar etapa
+    // Convierte el lead en oportunidad:
+    // 1) guarda el interés de cada proyecto (y confirma el principal)
+    // 2) finaliza la etapa
     async function convertirOportunidad() {
       const idLead = Number(props.idLead);
 
@@ -101,10 +184,31 @@ export default defineComponent({
         return;
       }
 
+      if (!interesCompleto.value) {
+        errorConvertir.value =
+          "Marca el grado de interés (1 a 5) de cada proyecto para continuar.";
+        return;
+      }
+
+      if (!authStore.idEmploye) {
+        errorConvertir.value = "No se encontró el usuario de sesión.";
+        return;
+      }
+
       convirtiendo.value = true;
       errorConvertir.value = null;
 
       try {
+        await guardarInteresProyectosLead({
+          id_lead: idLead,
+          intereses: proyectosLead.value.map((p) => ({
+            id_proyecto: p.id_proyecto,
+            grado_interes: intereses[p.id_proyecto],
+          })),
+          id_proyecto_principal: principalElegido.value,
+          usuario_modificacion: authStore.idEmploye,
+        });
+
         const payload: IFinalizarEtapaContactoAgendarReunionRequest = {
           id_lead: idLead,
           // 👇 agrega aquí más campos si la interfaz real los exige
@@ -136,6 +240,16 @@ export default defineComponent({
       errorConvertir,
       puedeContactar,
       convertirOportunidad,
+
+      // grado de interés
+      proyectosLead,
+      errorProyectos,
+      intereses,
+      principalElegido,
+      seleccionarInteres,
+      etiquetaInteres,
+      interesCompleto,
+      proyectosSinInteres,
     };
   },
 });
