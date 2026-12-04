@@ -116,6 +116,11 @@ export default defineComponent({
         const lista = await listarProyectosLead(idLead);
         proyectosLead.value = lista;
 
+        // limpia y precarga lo guardado
+        Object.keys(intereses).forEach((k) => delete intereses[Number(k)]);
+        for (const p of lista) {
+          if (p.grado_interes) intereses[p.id_proyecto] = p.grado_interes;
+        }
         // Precarga lo que ya estuviera guardado y el principal actual
         for (const p of lista) {
           if (p.grado_interes) intereses[p.id_proyecto] = p.grado_interes;
@@ -216,7 +221,8 @@ export default defineComponent({
 
         await finalizarEtapaContactoAgendarReunion(payload);
 
-        // El lead ya cambió de etapa: avisamos al padre para que recargue
+        yaConvertido.value = true;
+        await cargarProyectosLead();
         emit("etapa-finalizada");
       } catch (e) {
         errorConvertir.value =

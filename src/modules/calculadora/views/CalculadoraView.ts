@@ -10,7 +10,7 @@ interface Abono {
 }
 
 const LOGO_URL =
-  'https://bgtmmnsfsnbjbqmvardw.supabase.co/storage/v1/object/public/leadevidencia/evidencias/Captura%20de%20pantalla%202026-12-03%20a%20la(s)%207.58.23%20p.%20m..png';
+  'https://automatizate-supabase.nggeby.easypanel.host/storage/v1/object/public/asistenciaimagen/GABRIEL_ALEJANDRO-71327813/2026-05-13/LOGO%20VERDE%20NEGRO.png';
 
 /**
  * Configuración por línea (tasa y plazo máximo).
