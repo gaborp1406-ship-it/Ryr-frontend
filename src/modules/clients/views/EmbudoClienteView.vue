@@ -371,7 +371,7 @@ const hayAsterisco = computed(() => !!cie.value?.fecha && !cie.value.fecha_es_re
   class="transition-[padding] duration-300 ease-out motion-reduce:transition-none"
   :class="panelAbierto ? 'lg:pr-[430px]' : ''"
 > <div class="mx-auto max-w-[1100px]">
-      <h1 class="mb-3 text-2xl font-semibold">Embudo de ventas</h1>
+     
 
       <!-- KPIs -->
       <div class="mb-5 grid grid-cols-[repeat(auto-fit,minmax(160px,1fr))] gap-3">
