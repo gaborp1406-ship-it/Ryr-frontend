@@ -7,7 +7,7 @@ export const calculadoraRoutes: RouteRecordRaw = {
     {
       path: "",
       name: "calculator",
-      component: () => import("@/modules/calculadora/views/calculadoraView.vue"),
+      component: () => import("@/modules/calculadora/views/CalculadoraView.vue"),
       meta: {
         requiresAuth: true,
         title: "Calculadora de cuotas",
