@@ -27,7 +27,7 @@
       <div class="grid shrink-0 grid-cols-1 gap-3 md:grid-cols-3">
         <!-- Datos de la operación -->
         <div :class="cardCls">
-          <h2 class="mb-2.5 text-xs font-semibold tracking-wider text-neutral-800">DATOS DE LA OPERACIÓN</h2>
+          <h2 class="mb-2 text-xs font-semibold tracking-wider text-neutral-800">DATOS DE LA OPERACIÓN</h2>
 
           <div class="mb-1.5 flex items-center justify-between gap-2">
             <label for="valorInmueble" class="text-neutral-500">Valor del inmueble</label>
@@ -51,7 +51,7 @@
 
         <!-- Cuota inicial -->
         <div :class="cardCls">
-          <h2 class="mb-2.5 text-xs font-semibold tracking-wider text-neutral-800">CUOTA INICIAL</h2>
+          <h2 class="mb-2 text-xs font-semibold tracking-wider text-neutral-800">CUOTA INICIAL</h2>
           <div v-for="(a, idx) in form.abonos" :key="idx" class="mb-1.5 grid grid-cols-[135px_1fr] gap-1.5">
             <input v-model="a.fecha" type="date" :aria-label="`Fecha del abono ${idx + 1}`" :class="inputCls" />
             <input v-model.number="a.monto" type="number" min="0" step="any" :placeholder="`Abono ${idx + 1}`"
@@ -68,7 +68,7 @@
 
         <!-- Detalle del financiamiento -->
         <div :class="cardCls">
-          <h2 class="mb-2.5 text-xs font-semibold tracking-wider text-neutral-800">DETALLE DEL FINANCIAMIENTO</h2>
+          <h2 class="mb-2 text-xs font-semibold tracking-wider text-neutral-800">DETALLE DEL FINANCIAMIENTO</h2>
           <div class="mb-1.5 flex justify-between">
             <span class="text-neutral-500">Monto a financiar</span>
             <span class="font-semibold">{{ money(calculo.financiar) }}</span>
@@ -100,49 +100,49 @@
 
       <!-- Cronograma: ocupa el espacio restante -->
       <div class="mt-3 max-h-[28rem] min-h-0 flex-1 overflow-auto lg:max-h-none">
-        <table class="min-w-full border-separate border-spacing-y-2.5 text-[15px]">
+        <table class="min-w-full border-separate border-spacing-y-1 text-[13px]">
           <thead class="uppercase tracking-[0.08em] text-neutral-900">
             <tr>
-              <th class="sticky top-0 z-10 bg-neutral-100 px-4 py-2 text-center text-[12px] font-semibold">N° Cuotas
+              <th class="sticky top-0 z-10 bg-neutral-100 px-3 py-1.5 text-center text-[11px] font-semibold">N° Cuotas
               </th>
-              <th class="sticky top-0 z-10 bg-neutral-100 px-4 py-2 text-center text-[12px] font-semibold">Mes</th>
-              <th class="sticky top-0 z-10 bg-neutral-100 px-4 py-2 text-right text-[12px] font-semibold">Cuotas</th>
+              <th class="sticky top-0 z-10 bg-neutral-100 px-3 py-1.5 text-center text-[11px] font-semibold">Mes</th>
+              <th class="sticky top-0 z-10 bg-neutral-100 px-3 py-1.5 text-right text-[11px] font-semibold">Cuotas</th>
               <th v-if="calculo.conInteres"
-                class="sticky top-0 z-10 bg-neutral-100 px-4 py-2 text-right text-[12px] font-semibold">Intereses</th>
+                class="sticky top-0 z-10 bg-neutral-100 px-3 py-1.5 text-right text-[11px] font-semibold">Intereses</th>
               <th v-if="calculo.conInteres"
-                class="sticky top-0 z-10 bg-neutral-100 px-4 py-2 text-right text-[12px] font-semibold">Amortización
+                class="sticky top-0 z-10 bg-neutral-100 px-3 py-1.5 text-right text-[11px] font-semibold">Amortización
               </th>
-              <th class="sticky top-0 z-10 bg-neutral-100 px-4 py-2 text-right text-[12px] font-semibold">Saldo</th>
+              <th class="sticky top-0 z-10 bg-neutral-100 px-3 py-1.5 text-right text-[11px] font-semibold">Saldo</th>
             </tr>
           </thead>
 
           <tbody class="text-neutral-700">
             <!-- Fila 0: monto a financiar -->
             <tr class="fila">
-              <td class="rlv-mono px-4 py-4 text-center font-semibold text-neutral-500">0</td>
+              <td class="rlv-mono px-3 py-1.5 text-center font-semibold text-neutral-500">0</td>
               <td></td>
               <td></td>
               <td v-if="calculo.conInteres"></td>
               <td v-if="calculo.conInteres"></td>
-              <td class="rlv-mono whitespace-nowrap px-4 py-4 text-right font-semibold text-neutral-800">
+              <td class="rlv-mono whitespace-nowrap px-3 py-1.5 text-right font-semibold text-neutral-800">
                 {{ money(calculo.financiar) }}
               </td>
             </tr>
 
             <!-- Cuotas -->
             <tr v-for="f in calculo.filas" :key="f.n" class="fila">
-              <td class="rlv-mono px-4 py-4 text-center font-semibold text-neutral-500">{{ f.n }}</td>
-              <td class="rlv-mono whitespace-nowrap px-4 py-4 text-center text-neutral-500">{{ fdate(f.mes) }}</td>
-              <td class="rlv-mono whitespace-nowrap px-4 py-4 text-right font-semibold text-neutral-800">
+              <td class="rlv-mono px-3 py-1.5 text-center font-semibold text-neutral-500">{{ f.n }}</td>
+              <td class="rlv-mono whitespace-nowrap px-3 py-1.5 text-center text-neutral-500">{{ fdate(f.mes) }}</td>
+              <td class="rlv-mono whitespace-nowrap px-3 py-1.5 text-right font-semibold text-neutral-800">
                 {{ money(f.cuota) }}
               </td>
-              <td v-if="calculo.conInteres" class="rlv-mono whitespace-nowrap px-4 py-4 text-right text-neutral-500">
+              <td v-if="calculo.conInteres" class="rlv-mono whitespace-nowrap px-3 py-1.5 text-right text-neutral-500">
                 {{ money(f.interes) }}
               </td>
-              <td v-if="calculo.conInteres" class="rlv-mono whitespace-nowrap px-4 py-4 text-right text-neutral-500">
+              <td v-if="calculo.conInteres" class="rlv-mono whitespace-nowrap px-3 py-1.5 text-right text-neutral-500">
                 {{ money(f.amort) }}
               </td>
-              <td class="rlv-mono whitespace-nowrap px-4 py-4 text-right text-neutral-800">{{ money(f.saldo) }}</td>
+              <td class="rlv-mono whitespace-nowrap px-3 py-1.5 text-right text-neutral-800">{{ money(f.saldo) }}</td>
             </tr>
           </tbody>
 
@@ -150,18 +150,18 @@
           <tfoot>
             <tr class="fila-total">
               <td colspan="2"
-                class="px-4 py-4 text-center text-sm font-bold uppercase tracking-[0.08em] text-neutral-900">
+                class="px-3 py-2 text-center text-[13px] font-bold uppercase tracking-[0.08em] text-neutral-900">
                 Total
               </td>
-              <td class="rlv-mono whitespace-nowrap px-4 py-4 text-right font-bold text-neutral-900">
+              <td class="rlv-mono whitespace-nowrap px-3 py-2 text-right font-bold text-neutral-900">
                 {{ money(calculo.tCuota) }}
               </td>
               <td v-if="calculo.conInteres"
-                class="rlv-mono whitespace-nowrap px-4 py-4 text-right font-bold text-neutral-900">
+                class="rlv-mono whitespace-nowrap px-3 py-2 text-right font-bold text-neutral-900">
                 {{ money(calculo.tInt) }}
               </td>
               <td v-if="calculo.conInteres"
-                class="rlv-mono whitespace-nowrap px-4 py-4 text-right font-bold text-neutral-900">
+                class="rlv-mono whitespace-nowrap px-3 py-2 text-right font-bold text-neutral-900">
                 {{ money(calculo.tAm) }}
               </td>
               <td></td>
@@ -171,7 +171,7 @@
       </div>
 
       <button type="button"
-        class="mt-3 shrink-0 self-start rounded-lg border border-neutral-200 bg-white px-3.5 py-2 text-black"
+        class="mb-4 mt-6 shrink-0 self-start rounded-lg border border-neutral-200 bg-white px-3.5 py-2 text-black"
         @click="imprimir">
         Imprimir / guardar PDF
       </button>
@@ -328,7 +328,7 @@
 }
 
 /* =========================================================
-   PANTALLA: filas tipo tarjeta
+   PANTALLA: filas tipo tarjeta (compactas)
 ========================================================= */
 .fila td {
   background: #ffffff;
@@ -340,21 +340,21 @@
 .fila td:first-child {
   position: relative;
   border-left: 1px solid #e5e5e5;
-  border-radius: 16px 0 0 16px;
+  border-radius: 10px 0 0 10px;
 }
 
 .fila td:last-child {
   border-right: 1px solid #e5e5e5;
-  border-radius: 0 16px 16px 0;
+  border-radius: 0 10px 10px 0;
 }
 
 .fila td:first-child::before {
   content: '';
   position: absolute;
-  left: 12px;
-  top: 12px;
-  bottom: 12px;
-  width: 4px;
+  left: 10px;
+  top: 6px;
+  bottom: 6px;
+  width: 3px;
   border-radius: 9999px;
   background: #a3a3a3;
 }
@@ -378,12 +378,12 @@
 
 .fila-total td:first-child {
   border-left: 1px solid #d4d4d4;
-  border-radius: 16px 0 0 16px;
+  border-radius: 10px 0 0 10px;
 }
 
 .fila-total td:last-child {
   border-right: 1px solid #d4d4d4;
-  border-radius: 0 16px 16px 0;
+  border-radius: 0 10px 10px 0;
 }
 
 /* =========================================================
@@ -653,4 +653,4 @@
     padding: 0 12mm;
   }
 }
-</style> 
+</style>

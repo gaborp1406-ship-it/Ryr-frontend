@@ -86,65 +86,45 @@
       </div>
 
       <!-- Grado de interés por proyecto (obligatorio para convertir) -->
-      <div v-if="!yaConvertido && puedeContactar" class="border-t border-slate-100 px-6 py-5 space-y-4">
+    <!-- Grado de interés ya registrado (solo lectura, lead convertido) -->
+<div v-if="yaConvertido" class="border-t border-slate-100 px-6 py-5 space-y-4">
 
-        <div>
-          <p class="text-[11px] font-medium text-slate-400 uppercase tracking-wide">
-            Grado de interés
-          </p>
-          <p class="mt-0.5 text-xs text-slate-500">
-            Marca qué tan interesado está el cliente en
-            {{ proyectosLead.length > 1 ? 'cada proyecto' : 'el proyecto' }}
-            (1 = nada interesado, 5 = muy interesado). Es obligatorio para convertir en oportunidad.
-          </p>
-        </div>
+  <p class="text-[11px] font-medium text-slate-400 uppercase tracking-wide">
+    Grado de interés
+  </p>
 
-        <p v-if="errorProyectos" class="text-xs font-medium text-rose-500">
-          {{ errorProyectos }}
-        </p>
+  <p v-if="errorProyectos" class="text-xs font-medium text-rose-500">
+    {{ errorProyectos }}
+  </p>
 
-        <p v-else-if="proyectosLead.length === 0" class="text-xs font-medium text-amber-600">
-          Este lead no tiene proyectos registrados, no se puede indicar el interés.
-        </p>
+  <p v-else-if="proyectosLead.length === 0" class="text-xs font-medium text-slate-400">
+    Este lead no tiene proyectos registrados.
+  </p>
 
-        <div v-for="p in proyectosLead" :key="p.id_proyecto" class="rounded-xl border border-slate-200 px-4 py-3">
+  <div v-for="p in proyectosLead" :key="p.id_proyecto"
+    class="rounded-xl border border-slate-200 px-4 py-3">
 
-          <!-- Proyecto + elegir principal -->
-          <div class="flex items-center justify-between gap-3">
-            <p class="truncate text-sm font-semibold text-slate-800">
-              {{ p.proyecto }}
-            </p>
+    <div class="flex items-center justify-between gap-3">
+      <p class="truncate text-sm font-semibold text-slate-800">
+        {{ p.proyecto }}
+      </p>
+      <span v-if="p.es_principal"
+        class="shrink-0 rounded-full bg-[#2d8c4a]/10 px-2 py-0.5 text-[10px] font-semibold text-[#2d8c4a]">
+        Principal
+      </span>
+    </div>
 
-            <label v-if="proyectosLead.length > 1"
-              class="inline-flex shrink-0 cursor-pointer items-center gap-1.5 text-[11px] font-medium text-slate-500">
-              <input type="radio" name="proyecto-principal" :value="p.id_proyecto" v-model="principalElegido"
-                :disabled="convirtiendo" class="h-3.5 w-3.5 accent-[#2d8c4a]" />
-              Principal
-            </label>
-          </div>
+    <div class="mt-2 flex items-center gap-1.5">
+      <span v-for="n in 5" :key="n" class="block h-2.5 flex-1 rounded-full"
+        :class="(p.grado_interes ?? 0) >= n ? 'bg-[#2d8c4a]' : 'bg-slate-200'"></span>
+    </div>
 
-          <!-- Barra de 5 segmentos -->
-          <div class="mt-2 flex items-center gap-1.5">
-            <button v-for="n in 5" :key="n" type="button" @click="seleccionarInteres(p.id_proyecto, n)"
-              :disabled="convirtiendo" :aria-label="`Interés ${n} de 5 en ${p.proyecto}`"
-              :aria-pressed="intereses[p.id_proyecto] === n" class="group flex-1 py-2 disabled:cursor-not-allowed">
-              <span class="block h-2.5 rounded-full transition-colors"
-                :class="(intereses[p.id_proyecto] ?? 0) >= n
-                  ? 'bg-[#2d8c4a]'
-                  : 'bg-slate-200 group-hover:bg-[#2d8c4a]/40'"></span>
-            </button>
-          </div>
-
-          <div class="flex items-center justify-between text-[10px] text-slate-400">
-            <span>1 · Nada interesado</span>
-            <span class="text-xs font-semibold" :class="intereses[p.id_proyecto] ? 'text-[#1e6236]' : 'text-slate-400'">
-              {{ etiquetaInteres(intereses[p.id_proyecto]) }}
-            </span>
-            <span>5 · Muy interesado</span>
-          </div>
-        </div>
-
-      </div>
+    <p class="mt-1.5 text-right text-xs font-semibold"
+      :class="p.grado_interes ? 'text-[#1e6236]' : 'text-slate-400'">
+      {{ etiquetaInteres(p.grado_interes ?? undefined) }}
+    </p>
+  </div>
+</div>
 
       <!-- Acciones: solo se muestran si el lead aún no fue convertido -->
       <div v-if="!yaConvertido"
