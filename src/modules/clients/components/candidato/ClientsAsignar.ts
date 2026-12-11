@@ -18,6 +18,7 @@ import type {
 } from "../../interfaces/clients.interface";
 
 import { useAuthStore } from "@/modules/auth/stores/auth.store";
+import type { IResumenBot } from "../../interfaces/clientsasignar.interface";
 
 export default defineComponent({
   emits: ["etapa-finalizada", "lead-actualizado"],
@@ -75,6 +76,40 @@ export default defineComponent({
       }
     };
 
+
+    // =========================================================
+// RESUMEN DEL BOT
+// =========================================================
+const mostrarHistorial = ref(false);
+
+const resumenes = computed<IResumenBot[]>(
+  () => lead.value?.resumenes_bot ?? []
+);
+
+// El más reciente (si no hay lista, usa resumen_bot como respaldo)
+const resumenActual = computed<IResumenBot | null>(() => {
+  if (resumenes.value.length > 0) return resumenes.value[0];
+  if (lead.value?.resumen_bot) {
+    return { id: 0, resultado: null, resumen: lead.value.resumen_bot };
+  }
+  return null;
+});
+
+// Los anteriores, del más reciente al más antiguo
+const historialResumenes = computed(() => resumenes.value.slice(1));
+
+const estiloResultado = (resultado: string | null | undefined): string => {
+  const r = (resultado ?? "").toLowerCase();
+
+  if (r.includes("no interes") || r.includes("descart") || r.includes("rechaz"))
+    return "bg-red-50 text-red-700 border-red-200";
+  if (r.includes("interes") || r.includes("caliente") || r.includes("cita") || r.includes("exito"))
+    return "bg-emerald-50 text-emerald-700 border-emerald-200";
+  if (r.includes("tibio") || r.includes("seguimiento") || r.includes("pendiente"))
+    return "bg-amber-50 text-amber-700 border-amber-200";
+
+  return "bg-slate-50 text-slate-600 border-slate-200";
+};
     // Texto del tooltip de cada proyecto: fuente y fecha en que preguntó
     const detalleProyecto = (p: IProyectoLead): string => {
       const partes: string[] = [];
@@ -476,6 +511,11 @@ export default defineComponent({
       cambiandoPrincipal,
       detalleProyecto,
       hacerPrincipal,
+      // resumen bot
+mostrarHistorial,
+resumenActual,
+historialResumenes,
+estiloResultado,
 
       // edición
       editando,
