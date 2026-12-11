@@ -1,14 +1,27 @@
 // src/modules/clients/actions/whatsapp.action.ts
 import axios from 'axios';
+import { useAuthStore } from '@/modules/auth/stores/auth.store';
 
 /**
  * ⚠️ Si ya tienes una instancia de axios en tu proyecto (con baseURL y token),
  * borra este bloque y importa la tuya:  import api from '@/api/...';
+ * (y deja el interceptor de abajo en esa instancia)
  */
 const api = axios.create({
     baseURL: import.meta.env.VITE_API_URL_NEST ?? 'http://localhost:3000',
     withCredentials: true,
 });
+
+// Cada request lleva el trabajador logueado: el backend usa SU número de WhatsApp
+// para leer la conversación y para enviar.
+api.interceptors.request.use((config) => {
+    const authStore = useAuthStore();
+    if (authStore.idEmploye) {
+        config.headers['x-id-trabajador'] = String(authStore.idEmploye);
+    }
+    return config;
+});
+
 // Si usas JWT en header, descomenta y ajusta:
 // api.interceptors.request.use((config) => {
 //     const token = localStorage.getItem('token');
@@ -50,6 +63,7 @@ export interface PlantillaWsp {
     soportada: boolean;
 }
 
+/** Conversación del cliente del lead por el número del trabajador logueado */
 export async function obtenerConversacion(idLead: number): Promise<ConversacionWsp> {
     const { data } = await api.get<ConversacionWsp>(`/whatsapp/leads/${idLead}/mensajes`);
     return data;
@@ -60,7 +74,7 @@ export async function enviarTexto(idLead: number, texto: string): Promise<Mensaj
     return data;
 }
 
-/** Plantillas aprobadas del WABA del asesor de este lead (sin los saludos) */
+/** Plantillas aprobadas del WABA del trabajador logueado (sin los saludos) */
 export async function listarPlantillas(idLead: number, refrescar = false): Promise<PlantillaWsp[]> {
     const { data } = await api.get<PlantillaWsp[]>(`/whatsapp/leads/${idLead}/plantillas`, {
         params: refrescar ? { refrescar: 1 } : undefined,
