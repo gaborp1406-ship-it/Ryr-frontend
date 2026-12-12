@@ -1,6 +1,7 @@
 <template>
     <div class="min-h-screen bg-white from-slate-50 to-slate-100 pl-2 pr-6 py-6">
-        <div class="max-w-6xl mx-auto">
+        <div class="max-w-6xl mx-auto transition-transform duration-300 ease-out motion-reduce:transition-none"
+            :class="chatAbierto ? 'lg:-translate-x-24' : ''">
 
             <!-- Menú principal (responsive, sin scroll) -->
             <div class="flex flex-wrap p-1.5 bg-white border border-slate-200 rounded-2xl mb-6 gap-1 shadow-sm">
@@ -108,7 +109,7 @@
             </div>
 
         </div>
-          <WhatsappChat :id-lead="idLead" titulo="Whastsapp cliente" />
+        <WhatsappChat ref="chatRef" :id-lead="idLead" titulo="WhatsApp cliente" @cambio="chatAbierto = $event" />
     </div>
 </template>
 

@@ -138,6 +138,13 @@ export default defineComponent({
       return etapasRealizadas.value.get(idEtapa) ?? false;
     }
 
+
+    const chatAbierto = ref(false);   // 👈 nuevo
+
+    onMounted(() => {
+      cargarEtapaActual();
+    });
+
     /**
      * Navega a un submenu si es accesible
      */
@@ -234,6 +241,9 @@ export default defineComponent({
         cargandoEtapa.value = false;
       }
     };
+
+    const chatRef = ref<InstanceType<typeof WhatsappChat> | null>(null);
+
     function esMenuAccesible(menu: string): boolean {
       const idsDelMenu = submenus[menu].map((s) => obtenerIdEtapa(s));
       const primeraEtapaId = Math.min(...idsDelMenu);
@@ -241,7 +251,9 @@ export default defineComponent({
     }
     onMounted(() => {
       cargarEtapaActual();
+      if (route.query.chat === '1') chatRef.value?.abrir();
     });
+
 
     return {
       menus,
@@ -249,11 +261,13 @@ export default defineComponent({
       obtenerSubmenusVisibles,
       esEtapaAccesible,
       fueEtapaRealizada,
+      chatAbierto,
       irASubmenu,
       iconos,
       menuActivo,
       submenuActivo,
       etapaActual,
+      chatRef,
       idLead,
       cargandoEtapa,
       cambiarMenu,

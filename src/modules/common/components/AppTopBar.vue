@@ -53,7 +53,8 @@
             <path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" />
             <path d="M13.73 21a2 2 0 0 1-3.46 0" />
           </svg>
-          <span v-if="contadorNoLeidas > 0" class="notif-bell__badge">{{ contadorNoLeidas }}</span>
+          <span v-if="contadorNoLeidas > 0" class="notif-bell__badge" :class="{ 'is-wsp': hayWspSinLeer }">{{
+            contadorNoLeidas }}</span>
         </button>
 
         <transition name="status-fade">
@@ -71,21 +72,36 @@
             </div>
 
             <ul v-else class="notif-bell__list">
-              <li v-for="notif in notificaciones" :key="notif.id" class="notif-bell__item"
-                :class="{ 'is-unread': !notif.leida }" @click="abrirNotificacion(notif)">
-                <span class="notif-bell__dot"></span>
-              <div class="notif-bell__content">
-  <div class="notif-bell__top">
-    <p class="notif-bell__title">{{ notif.titulo }}</p>
-    <span class="notif-bell__time">{{ formatHoraNotificacion(notif.fecha_creacion) }}</span>
-  </div>
-  <p class="notif-bell__msg">{{ notif.mensaje }}</p>
+              <li v-for="notif in notificaciones" :key="notif.id" class="notif-bell__item" :class="{
+                'is-unread': !notif.leida,
+                'is-wsp': esWsp(notif),
+              }" @click="abrirNotificacion(notif)">
 
-  <button v-if="esDerivable(notif)" type="button" class="notif-bell__derive"
-    :disabled="derivandoId !== null" @click="derivarNotificacion(notif, $event)">
-    {{ derivandoId === notif.id ? 'Derivando...' : 'Derivar lead' }}
-  </button>
-</div>
+                <!-- Ícono: WhatsApp si es respuesta de cliente, puntito en el resto -->
+                <span v-if="esWsp(notif)" class="notif-bell__wsp-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+                    <path
+                      d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.2 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.2 1.4 2.5 1.5.3.1.4.1.6-.1l.8-1c.2-.3.4-.2.6-.1l2 .9c.3.1.5.2.5.3.1.2.1.7-.1 1.2Z" />
+                  </svg>
+                </span>
+                <span v-else class="notif-bell__dot"></span>
+
+                <div class="notif-bell__content">
+                  <div class="notif-bell__top">
+                    <p class="notif-bell__title">{{ notif.titulo }}</p>
+                    <span class="notif-bell__time">{{ formatHoraNotificacion(notif.fecha_creacion) }}</span>
+                  </div>
+
+                  <!-- Etiqueta solo para WhatsApp -->
+                  <span v-if="esWsp(notif)" class="notif-bell__wsp-tag">WhatsApp · Ver conversación</span>
+
+                  <p class="notif-bell__msg">{{ notif.mensaje }}</p>
+
+                  <button v-if="esDerivable(notif)" type="button" class="notif-bell__derive"
+                    :disabled="derivandoId !== null" @click="derivarNotificacion(notif, $event)">
+                    {{ derivandoId === notif.id ? 'Derivando...' : 'Derivar lead' }}
+                  </button>
+                </div>
 
                 <button type="button" class="notif-bell__delete" @click="borrarNotificacion(notif, $event)"
                   aria-label="Eliminar notificación" :disabled="isDeletingNotif">
@@ -180,6 +196,9 @@ const TIPOS_DERIVABLES = ['SIN_ASESOR_ACTIVO', 'LEAD_PENDIENTE_ASESOR_NO_ACTIVO'
 function esDerivable(notif: INotificacion): boolean {
   return TIPOS_DERIVABLES.includes(notif.tipo) && !!notif.datos;
 }
+function esWsp(notif: INotificacion): boolean {
+  return notif.tipo === 'WHATSAPP_RESPUESTA';
+}
 
 // ========== ESTADO ==========
 const isStatusOpen = ref(false);
@@ -222,13 +241,15 @@ function slugify(nombre: string): string {
 /**
  * Reproduce sonido de notificación
  */
-function reproducirSonido() {
-  const audio = new Audio('/sounds/notificacion.mp3');
+function reproducirSonido(archivo = '/sounds/notificacion.mp3') {
+  const audio = new Audio(archivo);
   audio.volume = 0.6;
   audio.play().catch((err) => {
     console.warn('No se pudo reproducir el sonido:', err);
   });
 }
+
+
 
 
 /**
@@ -336,6 +357,12 @@ async function abrirNotificacion(notif: INotificacion) {
     return;
   }
 
+
+  // Cliente respondió por WhatsApp -> ir al detalle del lead
+  if (notif.tipo === 'WHATSAPP_RESPUESTA' && notif.id_lead !== null) {
+    router.push({ path: `/clients/details/${notif.id_lead}`, query: { chat: '1' } });
+    return;
+  }
   // Caso general: como antes
   if (router.currentRoute.value.path === '/clients') {
     if (notif.id_lead !== null) {
@@ -490,13 +517,16 @@ async function selectStatus(opt: IEstadoConexion) {
   }
 }
 
-// ========== SOCKET ==========
+const hayWspSinLeer = computed(() =>
+  notificaciones.value.some((n) => !n.leida && n.tipo === 'WHATSAPP_RESPUESTA'),
+);
 
 // Handler con nombre para poder quitarlo al desmontar (evita listeners duplicados)
 function onNuevaNotificacion(notif: INotificacion) {
   notificaciones.value.unshift(notif);
   contadorNoLeidas.value++;
-  reproducirSonido();
+  reproducirSonido(notif.tipo === 'WHATSAPP_RESPUESTA' ? '/sounds/notificacionwsp.mp3' : undefined);
+
 
   // Tiempo real en las vistas de leads
   if (notif.tipo === 'NUEVO_LEAD' && notif.id_lead !== null) {
@@ -592,6 +622,7 @@ onBeforeUnmount(() => {
 .notif-bell__item.is-unread .notif-bell__time {
   color: #2d8c4a;
 }
+
 .notif-bell__trigger:hover {
   background: #f3f4f6;
 }
@@ -667,6 +698,62 @@ onBeforeUnmount(() => {
   list-style: none;
   margin: 0;
   padding: 6px;
+}
+
+
+/* ───── Notificación de WhatsApp ───── */
+.notif-bell__item.is-wsp {
+  background: #f0fdf4;
+  border-left: 3px solid #25d366;
+  padding-left: 8px;
+}
+
+.notif-bell__item.is-wsp:hover {
+  background: #dcfce7;
+}
+
+/* Sin leer: un poco más intensa para que destaque */
+.notif-bell__item.is-wsp.is-unread {
+  background: #dcfce7;
+  box-shadow: inset 0 0 0 1px rgba(37, 211, 102, .25);
+}
+
+.notif-bell__wsp-icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #25d366;
+  color: #fff;
+  box-shadow: 0 2px 6px rgba(37, 211, 102, .45);
+}
+
+/* Leída: el ícono se apaga para que no compita con las nuevas */
+.notif-bell__item.is-wsp:not(.is-unread) .notif-bell__wsp-icon {
+  background: #86efac;
+  box-shadow: none;
+}
+
+.notif-bell__wsp-tag {
+  display: inline-block;
+  margin-top: 3px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #25d366;
+  color: #fff;
+  font-size: .62rem;
+  font-weight: 700;
+  letter-spacing: .02em;
+}
+
+.notif-bell__item.is-wsp .notif-bell__title {
+  color: #065f46;
+}
+
+.notif-bell__item.is-wsp.is-unread .notif-bell__time {
+  color: #15803d;
 }
 
 .notif-bell__item {
@@ -955,6 +1042,10 @@ onBeforeUnmount(() => {
   100% {
     box-shadow: 0 0 0 0 rgba(34, 197, 94, 0);
   }
+}
+
+.notif-bell__badge.is-wsp {
+  background: #25d366;
 }
 
 .status-selector__menu {

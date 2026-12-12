@@ -48,6 +48,8 @@ export interface MensajeWsp {
 export interface ConversacionWsp {
     ventana_abierta: boolean;
     mensajes: MensajeWsp[];
+    solo_lectura?: boolean;
+    asesor?: string | null;
 }
 
 /** Plantilla aprobada en Meta (ya simplificada por el backend) */
