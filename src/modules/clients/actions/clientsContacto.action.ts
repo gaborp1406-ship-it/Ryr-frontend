@@ -1,5 +1,5 @@
 import { isAxiosError } from "axios";
-import type { IEditarMensajeLeadEtapaContactoRequest, IEstadoContactoLeadResponse, IFinalizarEtapaContactoDesistioRequest, IHistorialMensajeLeadEtapaContactoResponse, IInfoDesistioLeadResponse, IListarOpcionesResponse, IRegistrarCorreoRequest, IRegistrarLlamadaRequest, IRegistrarWhatsappRequest } from "../interfaces/clientscontacto.interface";
+import type { IEditarMensajeLeadEtapaContactoRequest, IEstadoContactoLeadResponse, IFinalizarEtapaContactoDesistioRequest, IHistorialMensajeLeadEtapaContactoResponse, IInfoDesistioLeadResponse, IListarOpcionesResponse, IOrigenClienteResponse, IRegistrarCorreoRequest, IRegistrarLlamadaRequest, IRegistrarOrigenClienteResponse, IRegistrarWhatsappRequest } from "../interfaces/clientscontacto.interface";
 import { automatizateApiNest } from "@/api/automatizateApiNest";
 import type { IHistorialCorreoResponse, IHistorialLlamadaResponse, IHistorialWhatsappResponse } from "../interfaces/clientscontacto.interface";
 
@@ -24,6 +24,43 @@ export const obtenerEstadoContactoLead = async (
   }
 };
 
+
+export const obtenerOrigenCliente = async (
+  idLead: number
+): Promise<IOrigenClienteResponse> => {
+  try {
+    const { data } = await automatizateApiNest.get(`/lead/${idLead}/origen`);
+    return data;
+  } catch (error) {
+    if (isAxiosError(error)) {
+      throw new Error(
+        error.response?.data?.message ??
+        'Error al obtener el origen del cliente.'
+      );
+    }
+    throw error;
+  }
+};
+
+export const registrarOrigenCliente = async (
+  idLead: number,
+  respuesta: string
+): Promise<IRegistrarOrigenClienteResponse> => {
+  try {
+    const { data } = await automatizateApiNest.post(`/lead/${idLead}/origen`, {
+      respuesta,
+    });
+    return data;
+  } catch (error) {
+    if (isAxiosError(error)) {
+      throw new Error(
+        error.response?.data?.message ??
+        'Error al registrar el origen del cliente.'
+      );
+    }
+    throw error;
+  }
+};
 export const obtenerHistorialCorreo = async (
   idEstadoContacto: number
 ): Promise<IHistorialCorreoResponse[]> => {

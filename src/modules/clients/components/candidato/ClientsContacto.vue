@@ -130,6 +130,61 @@
             </div>
         </div>
 
+        <!-- Card: Origen del cliente (obligatorio antes de desistir / agendar reunión) -->
+        <!-- Card: Origen del cliente -->
+        <div v-if="!cargandoOrigen && (puedeContactar || origenRegistrado)"
+            class="bg-white border border-slate-200 rounded-2xl shadow-sm">
+            <div class="flex items-center gap-2 px-6 py-5 border-b border-slate-100">
+                <span class="w-1.5 h-1.5 rounded-full bg-[#2d8c4a]"></span>
+                <h2 class="text-sm font-semibold text-slate-900 uppercase tracking-wide">
+                    Origen del cliente
+                    <span v-if="!origenRegistrado" class="text-rose-500">*</span>
+                </h2>
+            </div>
+
+            <!-- Ya registrado: solo lectura -->
+            <div v-if="origenRegistrado" class="px-6 py-6">
+                <p class="text-[11px] font-medium text-slate-400 uppercase tracking-wide mb-1">
+                    ¿Cómo se enteró de R&amp;R Inmobiliaria?
+                </p>
+                <div class="bg-slate-50 border border-slate-100 rounded-lg px-4 py-3">
+                    <p class="text-sm text-slate-800 whitespace-pre-line">
+                        {{ origenGuardado?.respuesta ?? '-' }}
+                    </p>
+                    <p v-if="origenGuardado?.fecha_creacion"
+                        class="text-[11px] font-medium text-slate-400 uppercase tracking-wide mt-2">
+                        {{ formatFechaHoraCompleta(origenGuardado.fecha_creacion) }}
+                    </p>
+                </div>
+            </div>
+
+            <!-- Pendiente: formulario (solo agentes) -->
+            <div v-else-if="puedeContactar" class="px-6 py-6 space-y-3">
+                <p class="text-sm text-slate-600">
+                    ¿Cómo se enteró el cliente de R&amp;R Inmobiliaria?
+                </p>
+
+                <textarea v-model="respuestaOrigen" rows="3" maxlength="255"
+                    placeholder="Escribe cómo se enteró el cliente..." :disabled="guardandoOrigen || !puedeInteractuar"
+                    class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-300 resize-none disabled:opacity-60 disabled:cursor-not-allowed"></textarea>
+
+                <div class="flex justify-end">
+                    <button @click="guardarOrigen"
+                        :disabled="guardandoOrigen || !puedeGuardarOrigen || !puedeInteractuar"
+                        class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed">
+                        <svg v-if="guardandoOrigen" class="animate-spin h-4 w-4 text-white" viewBox="0 0 24 24"
+                            fill="none">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" />
+                            <path class="opacity-75" fill="currentColor"
+                                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
+                        </svg>
+                        {{ guardandoOrigen ? 'Guardando...' : 'Guardar origen' }}
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Card: Acciones -->
         <div class="bg-white border border-slate-200 rounded-2xl shadow-sm">
             <!-- Animación de carga mientras se determina el estado de contacto (responsable de ocultar botones) -->
             <div v-if="cargando" class="px-6 py-8 flex items-center justify-center gap-2">
@@ -171,7 +226,7 @@
 
                     <!-- Solo aparece si estado es FALSE -->
                     <button v-if="!estadoContacto && puedeContactar" @click="abrirModalDesistio"
-                        :disabled="!puedeInteractuar"
+                        :disabled="!puedeDesistirOAgendar"
                         class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 text-sm font-semibold transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-rose-50">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-4 h-4">
                             <circle cx="12" cy="12" r="9" />
@@ -184,7 +239,7 @@
 
                     <!-- Solo aparece si estado es FALSE -->
                     <button v-if="!estadoContacto && puedeContactar" @click="agendarReunion"
-                        :disabled="!puedeAgendarReunion || !puedeInteractuar"
+                        :disabled="!puedeAgendarReunion || !puedeDesistirOAgendar"
                         class="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:bg-slate-900">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="w-4 h-4">
                             <rect x="3" y="4" width="18" height="18" rx="2" />

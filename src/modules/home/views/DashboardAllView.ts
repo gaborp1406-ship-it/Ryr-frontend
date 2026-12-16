@@ -568,6 +568,25 @@ const formatearFecha = (f: string): string => {
   const [y, m, d] = f.split('-');
   return `${d}/${m}/${y}`;
 };
+// Devuelve YYYY-MM-DD usando la hora LOCAL (toISOString usaría UTC y
+// podría correr el día en Perú por la zona horaria)
+const aISOFecha = (d: Date): string => {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const dia = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${dia}`;
+};
+
+// Primer y último día del mes actual.
+// new Date(año, mes + 1, 0) devuelve el último día real del mes,
+// así que respeta meses de 28, 29 (bisiesto), 30 y 31 días.
+const rangoMesActual = (): { inicio: string; fin: string } => {
+  const hoy = new Date();
+  const primerDia = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
+  const ultimoDia = new Date(hoy.getFullYear(), hoy.getMonth() + 1, 0);
+
+  return { inicio: aISOFecha(primerDia), fin: aISOFecha(ultimoDia) };
+};
 
 export default defineComponent({
   name: 'DashboardAllView',
@@ -655,10 +674,10 @@ export default defineComponent({
     // =========================================================
     // FILTRO DE FECHAS
     // =========================================================
+    const mesActual = rangoMesActual();
 
-    const fechaInicio = ref<string>('');
-    const fechaFin = ref<string>('');
-
+    const fechaInicio = ref<string>(mesActual.inicio);
+    const fechaFin = ref<string>(mesActual.fin);
     // =========================================================
     // FILTRO DE ASESOR
     // =========================================================
@@ -995,41 +1014,41 @@ export default defineComponent({
       }
     };
 
-// Agrupado por ASESOR, con el desglose por proyecto
-const cierresPorAsesor = computed(() => {
-  const mapa = new Map<
-    string,
-    { id: string; nombre: string; total: number; proyectos: { nombre: string; cantidad: number }[] }
-  >();
+    // Agrupado por ASESOR, con el desglose por proyecto
+    const cierresPorAsesor = computed(() => {
+      const mapa = new Map<
+        string,
+        { id: string; nombre: string; total: number; proyectos: { nombre: string; cantidad: number }[] }
+      >();
 
-  cierresDetalle.value.forEach((x) => {
-    const cantidad = Number(x.cantidad_leads_cierre || 0);
-    if (cantidad <= 0) return;
+      cierresDetalle.value.forEach((x) => {
+        const cantidad = Number(x.cantidad_leads_cierre || 0);
+        if (cantidad <= 0) return;
 
-    const clave = String(x.asesor);
+        const clave = String(x.asesor);
 
-    const item =
-      mapa.get(clave) ??
-      { id: clave, nombre: x.asesor, total: 0, proyectos: [] };
+        const item =
+          mapa.get(clave) ??
+          { id: clave, nombre: x.asesor, total: 0, proyectos: [] };
 
-    item.total += cantidad;
-    item.proyectos.push({ nombre: x.proyecto, cantidad });
-    mapa.set(clave, item);
-  });
+        item.total += cantidad;
+        item.proyectos.push({ nombre: x.proyecto, cantidad });
+        mapa.set(clave, item);
+      });
 
-  const lista = [...mapa.values()].sort((a, b) => b.total - a.total);
-  const maximo = Math.max(1, ...lista.map((x) => x.total));
+      const lista = [...mapa.values()].sort((a, b) => b.total - a.total);
+      const maximo = Math.max(1, ...lista.map((x) => x.total));
 
-  return lista.map((x) => ({
-    ...x,
-    percent: Math.max((x.total / maximo) * 100, 6),
-    proyectos: x.proyectos.sort((a, b) => b.cantidad - a.cantidad),
-  }));
-});
+      return lista.map((x) => ({
+        ...x,
+        percent: Math.max((x.total / maximo) * 100, 6),
+        proyectos: x.proyectos.sort((a, b) => b.cantidad - a.cantidad),
+      }));
+    });
 
-const totalCierresDetalle = computed(() =>
-  cierresPorAsesor.value.reduce((t, x) => t + x.total, 0),
-);
+    const totalCierresDetalle = computed(() =>
+      cierresPorAsesor.value.reduce((t, x) => t + x.total, 0),
+    );
     // Suma todos los días del rango para un tipo y estado
     const totalActividad = (tipo: number, estado: number): number =>
       actividades.value
@@ -1635,8 +1654,9 @@ const totalCierresDetalle = computed(() =>
     // =========================================================
 
     const limpiarFiltroFechas = async () => {
-      fechaInicio.value = '';
-      fechaFin.value = '';
+      const { inicio, fin } = rangoMesActual();
+      fechaInicio.value = inicio;
+      fechaFin.value = fin;
 
       // ✅ Si es agent, mantiene su ID. Si no, limpia.
       if (!esAgent.value) {

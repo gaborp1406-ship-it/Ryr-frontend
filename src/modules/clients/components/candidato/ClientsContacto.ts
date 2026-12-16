@@ -14,6 +14,8 @@ import {
   guardarMensajeLeadEtapaContacto,
   obtenerEstadoContactoLead,
   obtenerHistorialMensajesLeadEtapaContacto,
+  obtenerOrigenCliente,
+  registrarOrigenCliente,
   registrarPrimerContacto,
 } from "@/modules/clients/actions/clientsContacto.action";
 import type { IHistorialMensajeLeadEtapaContactoResponse, IListarOpcionesResponse } from "../../interfaces/clientscontacto.interface.js";
@@ -377,55 +379,55 @@ export default defineComponent({
       tiempo: "-",
     });
 
-  
-function formatTiempoContacto(
-  valor:
-    | string
-    | {
-        days?: number;
-        hours?: number;
-        minutes?: number;
-        seconds?: number;
-        milliseconds?: number;
+
+    function formatTiempoContacto(
+      valor:
+        | string
+        | {
+          days?: number;
+          hours?: number;
+          minutes?: number;
+          seconds?: number;
+          milliseconds?: number;
+        }
+        | null
+        | undefined
+    ): string {
+      if (valor == null || valor === "") return "-";
+
+      let dias = 0;
+      let horas = 0;
+      let minutos = 0;
+      let segundos = 0;
+
+      if (typeof valor === "object") {
+        dias = Number(valor.days ?? 0);
+        horas = Number(valor.hours ?? 0);
+        minutos = Number(valor.minutes ?? 0);
+        segundos = Math.floor(Number(valor.seconds ?? 0));
+      } else {
+        // Formato PostgreSQL: 6 days 01:31:29.609095
+        const match = valor.match(
+          /^(?:(-?\d+)\s+days?\s+)?(-?\d+):(\d{2}):(\d{2})/
+        );
+
+        if (!match) return valor;
+
+        dias = Number(match[1] ?? 0);
+        horas = Number(match[2] ?? 0);
+        minutos = Number(match[3] ?? 0);
+        segundos = Number(match[4] ?? 0);
       }
-    | null
-    | undefined
-): string {
-  if (valor == null || valor === "") return "-";
 
-  let dias = 0;
-  let horas = 0;
-  let minutos = 0;
-  let segundos = 0;
+      const partes: string[] = [];
 
-  if (typeof valor === "object") {
-    dias = Number(valor.days ?? 0);
-    horas = Number(valor.hours ?? 0);
-    minutos = Number(valor.minutes ?? 0);
-    segundos = Math.floor(Number(valor.seconds ?? 0));
-  } else {
-    // Formato PostgreSQL: 6 days 01:31:29.609095
-    const match = valor.match(
-      /^(?:(-?\d+)\s+days?\s+)?(-?\d+):(\d{2}):(\d{2})/
-    );
+      if (dias !== 0) partes.push(`${dias} día${Math.abs(dias) !== 1 ? "s" : ""}`);
+      if (horas !== 0) partes.push(`${horas} h`);
+      if (minutos !== 0) partes.push(`${minutos} min`);
+      if (segundos !== 0) partes.push(`${segundos} s`);
 
-    if (!match) return valor;
-
-    dias = Number(match[1] ?? 0);
-    horas = Number(match[2] ?? 0);
-    minutos = Number(match[3] ?? 0);
-    segundos = Number(match[4] ?? 0);
-  }
-
-  const partes: string[] = [];
-
-  if (dias !== 0) partes.push(`${dias} día${Math.abs(dias) !== 1 ? "s" : ""}`);
-  if (horas !== 0) partes.push(`${horas} h`);
-  if (minutos !== 0) partes.push(`${minutos} min`);
-  if (segundos !== 0) partes.push(`${segundos} s`);
-
-  return partes.length > 0 ? partes.join(" ") : "0 s";
-}
+      return partes.length > 0 ? partes.join(" ") : "0 s";
+    }
 
     function onPrimerContactoCargado(payload: {
       fecha: string;
@@ -532,6 +534,59 @@ function formatTiempoContacto(
 
 
 
+    // ---------- Origen del cliente (pregunta obligatoria, 1 vez por cliente) ----------
+    const origenRegistrado = ref(false);
+    const cargandoOrigen = ref(true);
+    const guardandoOrigen = ref(false);
+    const respuestaOrigen = ref("");
+    const origenGuardado = ref<{ respuesta: string; fecha_creacion: string | null } | null>(null);
+
+    const puedeGuardarOrigen = computed(
+      () => respuestaOrigen.value.trim().length > 0
+    );
+
+    async function cargarOrigen() {
+      cargandoOrigen.value = true;
+      try {
+        const { origen_cliente, respuesta, fecha_creacion } =
+          await obtenerOrigenCliente(props.idLead);
+
+        origenRegistrado.value = origen_cliente;
+        origenGuardado.value = respuesta
+          ? { respuesta, fecha_creacion }
+          : null;
+      } catch (error) {
+        console.error("Error cargando origen del cliente", error);
+        origenRegistrado.value = false;
+        origenGuardado.value = null;
+      } finally {
+        cargandoOrigen.value = false;
+      }
+    }
+
+    async function guardarOrigen() {
+      if (!puedeGuardarOrigen.value) return;
+
+      guardandoOrigen.value = true;
+      try {
+        await registrarOrigenCliente(props.idLead, respuestaOrigen.value.trim());
+        toast.success("Origen del cliente registrado");
+        // Recarga desde el backend para traer respuesta y fecha reales
+        await cargarOrigen();
+      } catch (error: any) {
+        console.error("Error guardando origen", error);
+        toast.error(error.message ?? "No se pudo registrar el origen del cliente");
+      } finally {
+        guardandoOrigen.value = false;
+      }
+    }
+
+    // Bloquea Desistir y Agendar reunión hasta responder la pregunta
+    const puedeDesistirOAgendar = computed(
+      () => puedeInteractuar.value && origenRegistrado.value
+    );
+
+
     async function cerrarModalLlamada() {
       // Si hay una llamada en curso, cuelga antes de cerrar el modal
       if (llamadaActiva.value || estadoLlamada.value !== "idle") {
@@ -543,6 +598,10 @@ function formatTiempoContacto(
     const modalAgendarReunionAbierto = ref(false);
 
     function agendarReunion() {
+      if (!origenRegistrado.value) {
+        toast.error("Primero registra cómo se enteró el cliente");
+        return;
+      }
       modalAgendarReunionAbierto.value = true;
     }
 
@@ -552,23 +611,23 @@ function formatTiempoContacto(
 
 
 
-// ---------- Agendar llamada ----------
-const modalAgendarLlamadaAbierto = ref(false);
+    // ---------- Agendar llamada ----------
+    const modalAgendarLlamadaAbierto = ref(false);
 
-function abrirModalAgendarLlamada() {
-  modalAgendarLlamadaAbierto.value = true;
-}
+    function abrirModalAgendarLlamada() {
+      modalAgendarLlamadaAbierto.value = true;
+    }
 
-function cerrarModalAgendarLlamada() {
-  modalAgendarLlamadaAbierto.value = false;
-}
+    function cerrarModalAgendarLlamada() {
+      modalAgendarLlamadaAbierto.value = false;
+    }
 
-async function onLlamadaAgendada() {
-  // A diferencia de la reunión, NO emite "etapa-finalizada":
-  // agendar una llamada no cambia la etapa del lead.
-  cerrarModalAgendarLlamada();
-  await historialRef.value?.cargarHistorial();
-}
+    async function onLlamadaAgendada() {
+      // A diferencia de la reunión, NO emite "etapa-finalizada":
+      // agendar una llamada no cambia la etapa del lead.
+      cerrarModalAgendarLlamada();
+      await historialRef.value?.cargarHistorial();
+    }
     // ---------- WhatsApp ----------
     const modalWhatsappAbierto = ref(false);
 
@@ -606,6 +665,10 @@ async function onLlamadaAgendada() {
     const modalDesistioAbierto = ref(false);
 
     function abrirModalDesistio() {
+      if (!origenRegistrado.value) {
+        toast.error("Primero registra cómo se enteró el cliente");
+        return;
+      }
       modalDesistioAbierto.value = true;
     }
     const estadoContacto = ref(false);
@@ -647,6 +710,7 @@ async function onLlamadaAgendada() {
     onMounted(async () => {
       await cargarEtapaActual();
       await cargarEstadoContacto();
+      await cargarOrigen();   // 👈 esto falta
     });
 
     onUnmounted(() => {
@@ -685,7 +749,7 @@ async function onLlamadaAgendada() {
       duracionSegundos,
       onTotalHistorialActualizado,
       modalDesistioAbierto,
-
+      origenGuardado,
       estadoContacto,
       abrirModalDesistio,
       onReunionAgendada,
@@ -697,8 +761,8 @@ async function onLlamadaAgendada() {
       enviandoMensaje,
       historialMensajes,
       cargandoHistorialMensajes,
-        nombreCliente,
-  nombreProyecto,
+      nombreCliente,
+      nombreProyecto,
       mensajesPaginados,
       paginaActual,
       totalPaginas,
@@ -710,14 +774,21 @@ async function onLlamadaAgendada() {
       puedeAgendarReunion,
       idEstadoContacto,
       cargandoTelefono,
+      origenRegistrado,
+      cargandoOrigen,
+      guardandoOrigen,
+      respuestaOrigen,
+      puedeGuardarOrigen,
+      guardarOrigen,
+      puedeDesistirOAgendar,
 
       modalAgendarReunionAbierto,
       cerrarModalAgendarReunion,
       agendarReunion,
       modalAgendarLlamadaAbierto,   // 👈 nuevo
-abrirModalAgendarLlamada,     // 👈 nuevo
-cerrarModalAgendarLlamada,    // 👈 nuevo
-onLlamadaAgendada,            // 👈 nuevo
+      abrirModalAgendarLlamada,     // 👈 nuevo
+      cerrarModalAgendarLlamada,    // 👈 nuevo
+      onLlamadaAgendada,            // 👈 nuevo
     };
   },
 });

@@ -11,6 +11,15 @@ export interface IEstadoContactoLeadResponse {
   mensaje: string;
 }
 
+export interface IOrigenClienteResponse {
+  origen_cliente: boolean;
+  respuesta: string | null;
+  fecha_creacion: string | null;
+}
+
+export interface IRegistrarOrigenClienteResponse {
+  registrado: boolean;
+}
 export interface IHistorialCorreoResponse {
   id: number;
   fecha_creacion: string;

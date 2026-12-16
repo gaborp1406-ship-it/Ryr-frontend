@@ -11,6 +11,7 @@ import { desistedRoutes } from '@/modules/leads/routes/desisted.routes';
 import { LuneRoutes } from '@/modules/lune/routes';
 import { MasiveRoutes } from '@/modules/enviomasivo/routes';
 import { calculadoraRoutes } from '@/modules/calculadora/routes';
+import { ariaRoutes } from '@/modules/ARIA/routes';
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -45,7 +46,8 @@ const router = createRouter({
         closingRoutes,
         desistedRoutes,
         MasiveRoutes,
-        calculadoraRoutes
+        calculadoraRoutes,
+        ariaRoutes
       ],
     },
     {
