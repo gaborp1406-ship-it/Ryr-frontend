@@ -1,5 +1,5 @@
 // ClientsDetails.ts
-import { defineComponent, ref, h, onMounted, computed } from "vue";
+import { defineComponent, ref, h, onMounted, computed, nextTick, watch } from "vue";
 import { useRoute } from "vue-router";
 import ClientsAsignar from "@/modules/clients/components/candidato/ClientsAsignar.vue";
 import ClientsContacto from "@/modules/clients/components/candidato/ClientsContacto.vue";
@@ -59,8 +59,7 @@ export default defineComponent({
   setup() {
     const menus = ["Candidato", "Oportunidad"];
     const route = useRoute();
-    const idLead = Number(route.params.id);
-
+    const idLead = computed(() => Number(route.params.id));
     // Orden global de etapas (definición única de verdad)
     const ordenEtapas: EtapaInfo[] = [
       { id: 1, nombre: "Asignación", menu: "Candidato", realizada: false },
@@ -141,9 +140,7 @@ export default defineComponent({
 
     const chatAbierto = ref(false);   // 👈 nuevo
 
-    onMounted(() => {
-      cargarEtapaActual();
-    });
+
 
     /**
      * Navega a un submenu si es accesible
@@ -203,8 +200,7 @@ export default defineComponent({
     const cargarEtapaActual = async () => {
       cargandoEtapa.value = true;
       try {
-        const respuesta: any = await obtenerEtapaActualLead(idLead);
-
+        const respuesta: any = await obtenerEtapaActualLead(idLead.value);
         // Manejo flexible de la respuesta (array o objeto)
         let etapaActualId = 1;
 
@@ -249,11 +245,28 @@ export default defineComponent({
       const primeraEtapaId = Math.min(...idsDelMenu);
       return etapaActual.value >= primeraEtapaId;
     }
-    onMounted(() => {
-      cargarEtapaActual();
-      if (route.query.chat === '1') chatRef.value?.abrir();
-    });
 
+    watch(
+      () => route.params.id,
+      async (nuevoId: string | string[] | undefined) => {
+        if (!nuevoId) return; // por si navegas fuera del detalle
+
+        // Reiniciar el estado del lead anterior
+        etapasRealizadas.value = new Map();
+        etapaActual.value = 1;
+        menuActivo.value = "Candidato";
+        submenuActivo.value = "Asignación";
+        chatAbierto.value = false;
+
+        await cargarEtapaActual();
+
+        if (route.query.chat === "1") {
+          await nextTick();
+          chatRef.value?.abrir();
+        }
+      },
+      { immediate: true },
+    );
 
     return {
       menus,

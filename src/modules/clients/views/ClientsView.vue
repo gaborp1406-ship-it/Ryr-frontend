@@ -109,8 +109,9 @@
             <th class="rlv-mono px-4 py-2 text-left text-[12px] font-semibold">DNI</th>
             <th class="px-4 py-2 text-left text-[12px] font-semibold">Fuente</th>
             <th class="px-4 py-2 text-left text-[12px] font-semibold">Etapa</th>
-            <th class="px-4 py-2 text-left text-[12px] font-semibold">Última interacción</th>
-            <th class="px-4 py-2 text-center text-[12px] font-semibold">Acciones</th>
+           <th class="px-4 py-2 text-left text-[12px] font-semibold">Última interacción</th>
+<th class="px-4 py-2 text-center text-[12px] font-semibold">Mensajes sin leer</th>
+<th class="px-4 py-2 text-center text-[12px] font-semibold">Acciones</th>
           </tr>
         </thead>
 
@@ -145,6 +146,9 @@
               <td class="border-y border-slate-200/80 bg-white px-4 py-5">
                 <div class="h-3 w-28 rounded bg-slate-200"></div>
               </td>
+              <td class="border-y border-slate-200/80 bg-white px-4 py-5">
+  <div class="mx-auto h-5 w-14 rounded-full bg-slate-200"></div>
+</td>
               <td class="rounded-r-2xl border-y border-r border-slate-200/80 bg-white px-4 py-5">
                 <div class="mx-auto h-6 w-6 rounded-full bg-slate-200"></div>
               </td>
@@ -203,6 +207,19 @@
                 </div>
               </td>
 
+              <!-- Mensajes sin leer -->
+<td class="px-4 py-4 text-center whitespace-nowrap">
+  <span v-if="cliente.no_leidos > 0"
+    class="inline-flex items-center gap-1.5 rounded-full border border-red-100 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-600">
+    <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <path stroke-linecap="round" stroke-linejoin="round"
+        d="M21 12c0 4.418-4.03 8-9 8a9.86 9.86 0 01-4-.8L3 20l1.3-3.9A7.6 7.6 0 013 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+    </svg>
+    {{ cliente.no_leidos > 99 ? '99+' : cliente.no_leidos }}
+    {{ cliente.no_leidos === 1 ? 'nuevo' : 'nuevos' }}
+  </span>
+  <span v-else class="text-xs text-slate-300">—</span>
+</td>
               <td class="px-4 py-4 text-center">
                 <div class="inline-flex items-center gap-2">
                   <button type="button" @click="verLead(cliente.id_lead)" title="Ver detalle del lead"
@@ -233,7 +250,7 @@
             </tr>
 
             <tr v-if="clientesPaginados.length === 0">
-              <td colspan="9"
+              <td colspan="10"
                 class="rounded-2xl border border-slate-200/80 bg-white px-4 py-8 text-center text-sm text-slate-400">
                 No se encontraron clientes potenciales con los filtros aplicados.
               </td>

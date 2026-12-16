@@ -5,6 +5,10 @@
       <button v-if="!abierto" type="button" title="Abrir chat de WhatsApp" aria-label="Abrir chat de WhatsApp"
         class="group fixed right-0 top-1/2 z-40 flex -translate-y-1/2 flex-col items-center gap-2.5 rounded-l-2xl bg-emerald-700 px-2.5 py-4 text-white shadow-[-4px_0_16px_rgba(0,0,0,.18)] transition-all duration-200 hover:bg-emerald-800 hover:pr-4"
         @click="abrir">
+        <span v-if="noLeidos > 0"
+          class="absolute -left-2 -top-2 grid h-6 min-w-6 place-items-center rounded-full bg-red-500 px-1.5 text-[11px] font-bold text-white shadow ring-2 ring-white">
+          {{ noLeidos > 99 ? '99+' : noLeidos }}
+        </span>
         <svg viewBox="0 0 24 24" class="h-5 w-5" fill="currentColor" aria-hidden="true">
           <path
             d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.2 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.2 1.4 2.5 1.5.3.1.4.1.6-.1l.8-1c.2-.3.4-.2.6-.1l2 .9c.3.1.5.2.5.3.1.2.1.7-.1 1.2Z" />
@@ -58,7 +62,8 @@
         </div>
 
         <!-- Mensajes -->
-        <div ref="contenedor" class="flex flex-1 flex-col gap-1.5 overflow-y-auto bg-[#efeae2] px-4 py-4">
+        <div ref="contenedor" @scroll="alScroll"
+          class="flex flex-1 flex-col gap-1.5 overflow-y-auto bg-[#efeae2] px-4 py-4">
           <div v-if="cargando" class="flex flex-1 items-center justify-center text-xs text-slate-500">
             Cargando conversación…
           </div>
@@ -98,6 +103,11 @@
               </div>
             </div>
           </template>
+          <button v-if="nuevosSinVer > 0" type="button"
+            class="sticky bottom-2 z-10 self-center rounded-full bg-emerald-600 px-4 py-1.5 text-xs font-semibold text-white shadow-lg transition hover:bg-emerald-700"
+            @click="verNuevos">
+            ↓ {{ nuevosSinVer }} {{ nuevosSinVer === 1 ? 'mensaje nuevo' : 'mensajes nuevos' }}
+          </button>
         </div>
         <template v-if="!soloLectura">
           <!-- Error general -->
@@ -214,13 +224,15 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import {
+  contarNoLeidos,
   enviarArchivo,
   enviarPlantilla,
   enviarSaludo,
   enviarTexto,
   listarPlantillas,
+  marcarLeido,
   obtenerConversacion,
   type EstadoMensajeWsp,
   type MensajeWsp,
@@ -265,7 +277,10 @@ const mostrarPlantilla = ref(false);
 const plantillas = ref<PlantillaWsp[]>([]);
 const plantillaSel = ref<PlantillaWsp | null>(null);
 const cargandoPlantillas = ref(false);
-
+const noLeidos = ref(0);          // globo de la pestaña (panel cerrado)
+const nuevosSinVer = ref(0);      // botón "↓ N nuevos" (panel abierto, leyendo más arriba)
+let timerBadge: ReturnType<typeof setInterval> | null = null;
+const BADGE_MS = 10000;
 const contenedor = ref<HTMLElement | null>(null);
 const textarea = ref<HTMLTextAreaElement | null>(null);
 let timer: ReturnType<typeof setInterval> | null = null;
@@ -300,6 +315,41 @@ function tick(estado: EstadoMensajeWsp): string {
     case 'FALLIDO': return '⚠';
     default: return '';
   }
+}
+
+
+async function refrescarNoLeidos() {
+  if (abierto.value || document.hidden) return;
+  try {
+    noLeidos.value = await contarNoLeidos(props.idLead);
+  } catch { /* el globo no debe mostrar errores */ }
+}
+
+function iniciarBadge() {
+  detenerBadge();
+  refrescarNoLeidos();
+  timerBadge = setInterval(refrescarNoLeidos, BADGE_MS);
+}
+
+function detenerBadge() {
+  if (timerBadge) clearInterval(timerBadge);
+  timerBadge = null;
+}
+
+async function marcarComoLeido() {
+  if (soloLectura.value) return;
+  nuevosSinVer.value = 0;
+  noLeidos.value = 0;
+  try { await marcarLeido(props.idLead); } catch { /* se reintenta en el próximo ciclo */ }
+}
+
+function alScroll() {
+  if (nuevosSinVer.value > 0 && estaAbajo()) marcarComoLeido();
+}
+
+async function verNuevos() {
+  await irAbajo();
+  await marcarComoLeido();
 }
 
 const iniciales = computed(
@@ -351,8 +401,6 @@ function autoCrecer() {
   el.style.height = `${Math.min(el.scrollHeight, 120)}px`;
 }
 
-// ───────────── carga y polling ─────────────
-
 async function cargar(primeraVez = false) {
   try {
     const abajoAntes = primeraVez || estaAbajo();
@@ -366,6 +414,21 @@ async function cargar(primeraVez = false) {
 
     const hayNuevos = data.mensajes[data.mensajes.length - 1]?.id !== ultimoIdAntes;
     if (abajoAntes && (primeraVez || hayNuevos)) await irAbajo();
+
+    // Aviso de no leídos
+    if (!soloLectura.value && !document.hidden) {
+      if (primeraVez) {
+        await marcarComoLeido();
+      } else if (hayNuevos) {
+        const entrantes = data.mensajes.filter(
+          (m) => m.direccion === 'ENTRANTE' && Number(m.id) > Number(ultimoIdAntes ?? 0),
+        ).length;
+        if (entrantes > 0) {
+          if (abajoAntes) await marcarComoLeido();
+          else nuevosSinVer.value += entrantes;
+        }
+      }
+    }
   } catch (e) {
     if (primeraVez) error.value = mensajeDeError(e);
   } finally {
@@ -398,6 +461,7 @@ function alPresionarTecla(e: KeyboardEvent) {
 async function abrir() {
   if (abierto.value) return;
   abierto.value = true;
+  detenerBadge();
   emit('cambio', true);
   cargando.value = true;
   document.addEventListener('keydown', alPresionarTecla);
@@ -411,8 +475,10 @@ async function abrir() {
 function cerrar() {
   if (!abierto.value) return;
   abierto.value = false;
+  nuevosSinVer.value = 0;         // 👈 nuevo
   emit('cambio', false);
   detenerPolling();
+  iniciarBadge();
   document.removeEventListener('keydown', alPresionarTecla);
   document.removeEventListener('visibilitychange', alCambiarVisibilidad);
 }
@@ -549,20 +615,29 @@ watch(
   () => props.idLead,
   async () => {
     mensajes.value = [];
+    noLeidos.value = 0;
+    nuevosSinVer.value = 0;
     mostrarPlantilla.value = false;
     plantillas.value = []; // las plantillas son por WABA (por asesor)
     plantillaSel.value = null;
     if (abierto.value) {
       cargando.value = true;
       await cargar(true);
+    } else {
+      refrescarNoLeidos(); // panel cerrado: actualiza el globo del nuevo lead
     }
   },
 );
 
 if (props.abrirInicial) abrir();
 
+onMounted(() => {
+  if (!abierto.value) iniciarBadge();
+});
+
 onBeforeUnmount(() => {
   detenerPolling();
+  detenerBadge();
   quitarArchivo();
   document.removeEventListener('keydown', alPresionarTecla);
   document.removeEventListener('visibilitychange', alCambiarVisibilidad);

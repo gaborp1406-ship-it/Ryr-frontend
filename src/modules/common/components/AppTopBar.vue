@@ -45,6 +45,58 @@
         <span class="profile-menu__name">{{ authStore.username }}</span>
       </a>
       <RecordatoriosBell v-if="!authStore.isSuper" />
+
+      <!-- ══ CAMPANA DE WHATSAPP ══ -->
+      <div v-if="!authStore.isSuper" class="notif-bell" ref="wspRef">
+        <button type="button" class="notif-bell__trigger" @click="toggleWsp"
+          aria-label="Notificaciones de WhatsApp">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z" />
+          </svg>
+          <span v-if="contadorWsp > 0" class="notif-bell__badge">{{ contadorWsp }}</span>
+        </button>
+
+        <transition name="status-fade">
+          <div v-if="isWspOpen" class="notif-bell__panel">
+            <div class="notif-bell__header">
+              <span>WhatsApp</span>
+              <button v-if="notificacionesWsp.some(n => n.leida)" type="button" class="notif-bell__clear"
+                @click="limpiarLeidas(true)" :disabled="isLimpiarLoading">
+                {{ isLimpiarLoading ? 'Limpiando...' : 'Limpiar leídas' }}
+              </button>
+            </div>
+
+            <div v-if="notificacionesWsp.length === 0" class="notif-bell__empty">
+              No tienes mensajes de WhatsApp aún
+            </div>
+
+            <ul v-else class="notif-bell__list">
+              <li v-for="notif in notificacionesWsp" :key="notif.id" class="notif-bell__item"
+                :class="{ 'is-unread': !notif.leida }" @click="abrirNotificacion(notif)">
+                <span class="notif-bell__dot"></span>
+
+                <div class="notif-bell__content">
+                  <div class="notif-bell__top">
+                    <p class="notif-bell__title">{{ notif.titulo }}</p>
+                    <span class="notif-bell__time">{{ formatHoraNotificacion(notif.fecha_creacion) }}</span>
+                  </div>
+                  <p class="notif-bell__msg">{{ notif.mensaje }}</p>
+                </div>
+
+                <button type="button" class="notif-bell__delete" @click="borrarNotificacion(notif, $event)"
+                  aria-label="Eliminar notificación" :disabled="isDeletingNotif">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M18 6L6 18M6 6l12 12" />
+                  </svg>
+                </button>
+              </li>
+            </ul>
+          </div>
+        </transition>
+      </div>
+
+      <!-- ══ CAMPANA DE LEADS (sin WhatsApp) ══ -->
       <div v-if="!authStore.isSuper" class="notif-bell" ref="notifRef">
         <button type="button" class="notif-bell__trigger" @click="toggleNotificaciones"
           aria-label="Notificaciones de leads">
@@ -60,18 +112,18 @@
           <div v-if="isNotifOpen" class="notif-bell__panel">
             <div class="notif-bell__header">
               <span>Notificaciones</span>
-              <button v-if="notificaciones.some(n => n.leida)" type="button" class="notif-bell__clear"
-                @click="limpiarLeidas" :disabled="isLimpiarLoading">
+              <button v-if="notificacionesGenerales.some(n => n.leida)" type="button" class="notif-bell__clear"
+                @click="limpiarLeidas(false)" :disabled="isLimpiarLoading">
                 {{ isLimpiarLoading ? 'Limpiando...' : 'Limpiar leídas' }}
               </button>
             </div>
 
-            <div v-if="notificaciones.length === 0" class="notif-bell__empty">
+            <div v-if="notificacionesGenerales.length === 0" class="notif-bell__empty">
               No tienes notificaciones aún
             </div>
 
             <ul v-else class="notif-bell__list">
-              <li v-for="notif in notificaciones" :key="notif.id" class="notif-bell__item"
+              <li v-for="notif in notificacionesGenerales" :key="notif.id" class="notif-bell__item"
                 :class="{ 'is-unread': !notif.leida }" @click="abrirNotificacion(notif)">
                 <span class="notif-bell__dot"></span>
 
@@ -148,7 +200,6 @@ import { crearLead } from '@/modules/leads/actions/lead.action';
 import { eventBus } from '../utils/eventBus';
 import {
   eliminarNotificacion,
-  eliminarTodasNotificacion,
   listarNotificaciones,
   marcarNotificacionLeida,
   type INotificacion,
@@ -165,12 +216,30 @@ const authStore = useAuthStore();
 const toast = useToast();
 
 // ========== NOTIFICACIONES ==========
+const TIPO_WSP = 'WHATSAPP_RESPUESTA';
+
 const notificaciones = ref<INotificacion[]>([]);
-const contadorNoLeidas = ref(0);
+const notificacionesGenerales = computed(() =>
+  notificaciones.value.filter((n) => n.tipo !== TIPO_WSP),
+);
+const notificacionesWsp = computed(() =>
+  notificaciones.value.filter((n) => n.tipo === TIPO_WSP),
+);
+
+// Los contadores se calculan solos (ya no se modifican a mano)
+const contadorNoLeidas = computed(
+  () => notificacionesGenerales.value.filter((n) => !n.leida).length,
+);
+const contadorWsp = computed(
+  () => notificacionesWsp.value.filter((n) => !n.leida).length,
+);
+
 const isNotifOpen = ref(false);
+const isWspOpen = ref(false);
 const isLimpiarLoading = ref(false);
 const isDeletingNotif = ref(false);
 const notifRef = ref<HTMLElement | null>(null);
+const wspRef = ref<HTMLElement | null>(null);
 
 // Notificación que se está derivando (null = ninguna)
 const derivandoId = ref<number | null>(null);
@@ -283,6 +352,15 @@ function handleClickOutsideNotif(e: MouseEvent) {
 }
 
 /**
+ * Cierra el panel de WhatsApp si haces clic afuera
+ */
+function handleClickOutsideWsp(e: MouseEvent) {
+  if (wspRef.value && !wspRef.value.contains(e.target as Node)) {
+    isWspOpen.value = false;
+  }
+}
+
+/**
  * Cierra el selector de estado si haces clic afuera
  */
 function handleClickOutside(e: MouseEvent) {
@@ -295,15 +373,19 @@ function handleClickOutside(e: MouseEvent) {
 
 function toggleNotificaciones() {
   isNotifOpen.value = !isNotifOpen.value;
+  if (isNotifOpen.value) isWspOpen.value = false;
+}
+
+function toggleWsp() {
+  isWspOpen.value = !isWspOpen.value;
+  if (isWspOpen.value) isNotifOpen.value = false;
 }
 
 async function cargarNotificaciones() {
   if (!authStore.idEmploye) return;
 
   try {
-    const data = await listarNotificaciones(authStore.idEmploye);
-    notificaciones.value = data;
-    contadorNoLeidas.value = data.filter((n) => !n.leida).length;
+    notificaciones.value = await listarNotificaciones(authStore.idEmploye);
   } catch (error) {
     console.error('Error al cargar notificaciones:', error);
   }
@@ -312,7 +394,6 @@ async function cargarNotificaciones() {
 async function abrirNotificacion(notif: INotificacion) {
   if (!notif.leida) {
     notif.leida = true;
-    contadorNoLeidas.value = Math.max(0, contadorNoLeidas.value - 1);
 
     try {
       await marcarNotificacionLeida(notif.id);
@@ -326,6 +407,7 @@ async function abrirNotificacion(notif: INotificacion) {
   if (TIPOS_DERIVABLES.includes(notif.tipo)) return;
 
   isNotifOpen.value = false;
+  isWspOpen.value = false;
 
   // Caso especial: cliente preguntando por otro proyecto -> ir al detalle del lead
   if (notif.titulo === 'Cliente preguntando por otro proyecto') {
@@ -338,7 +420,7 @@ async function abrirNotificacion(notif: INotificacion) {
   }
 
   // Cliente respondió por WhatsApp -> ir directo al detalle del lead
-  if (notif.tipo === 'WHATSAPP_RESPUESTA' && notif.id_lead !== null) {
+  if (notif.tipo === TIPO_WSP && notif.id_lead !== null) {
     router.push({ path: `/clients/details/${notif.id_lead}`, query: { chat: '1' } });
     return;
   }
@@ -379,9 +461,6 @@ async function derivarNotificacion(notif: INotificacion, event: MouseEvent) {
         }
 
         // Resuelto: quitar la notificación
-        if (!notif.leida) {
-          contadorNoLeidas.value = Math.max(0, contadorNoLeidas.value - 1);
-        }
         notificaciones.value = notificaciones.value.filter((n) => n.id !== notif.id);
         await eliminarNotificacion(notif.id);
 
@@ -411,15 +490,9 @@ async function borrarNotificacion(notif: INotificacion, event: MouseEvent) {
   event.stopPropagation();
 
   isDeletingNotif.value = true;
-  const eraNoLeida = !notif.leida;
 
   try {
     notificaciones.value = notificaciones.value.filter((n) => n.id !== notif.id);
-
-    if (eraNoLeida) {
-      contadorNoLeidas.value = Math.max(0, contadorNoLeidas.value - 1);
-    }
-
     await eliminarNotificacion(notif.id);
   } catch (error) {
     console.error('Error al eliminar notificación:', error);
@@ -429,14 +502,22 @@ async function borrarNotificacion(notif: INotificacion, event: MouseEvent) {
   }
 }
 
-async function limpiarLeidas() {
-  if (!authStore.idEmploye) return;
+/**
+ * Limpia solo las leídas del panel correspondiente
+ * (soloWsp = true -> WhatsApp, false -> campana de leads)
+ */
+async function limpiarLeidas(soloWsp = false) {
+  const leidas = notificaciones.value.filter(
+    (n) => n.leida && (n.tipo === TIPO_WSP) === soloWsp,
+  );
+  if (leidas.length === 0) return;
 
   isLimpiarLoading.value = true;
+  const ids = new Set(leidas.map((n) => n.id));
 
   try {
-    notificaciones.value = notificaciones.value.filter((n) => !n.leida);
-    await eliminarTodasNotificacion(authStore.idEmploye);
+    notificaciones.value = notificaciones.value.filter((n) => !ids.has(n.id));
+    await Promise.all(leidas.map((n) => eliminarNotificacion(n.id)));
   } catch (error) {
     console.error('Error al limpiar notificaciones leídas:', error);
     cargarNotificaciones();
@@ -502,8 +583,7 @@ async function selectStatus(opt: IEstadoConexion) {
 // Handler con nombre para poder quitarlo al desmontar (evita listeners duplicados)
 function onNuevaNotificacion(notif: INotificacion) {
   notificaciones.value.unshift(notif);
-  contadorNoLeidas.value++;
-  reproducirSonido(notif.tipo === 'WHATSAPP_RESPUESTA' ? '/sounds/notificacionwsp.mp3' : undefined);
+  reproducirSonido(notif.tipo === TIPO_WSP ? '/sounds/notificacionwsp.mp3' : undefined);
 
   // Tiempo real en las vistas de leads
   if (notif.tipo === 'NUEVO_LEAD' && notif.id_lead !== null) {
@@ -521,6 +601,7 @@ function onLeadPerdido(payload: { id_lead: number }) {
 onMounted(() => {
   document.addEventListener('click', handleClickOutside);
   document.addEventListener('click', handleClickOutsideNotif);
+  document.addEventListener('click', handleClickOutsideWsp);
 
   if (authStore.isAgent) {
     cargarEstadosDisponibles();
@@ -539,6 +620,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   document.removeEventListener('click', handleClickOutside);
   document.removeEventListener('click', handleClickOutsideNotif);
+  document.removeEventListener('click', handleClickOutsideWsp);
   getSocket()?.off('nueva-notificacion', onNuevaNotificacion);
   getSocket()?.off('lead-perdido', onLeadPerdido);
   desconectarSocket();

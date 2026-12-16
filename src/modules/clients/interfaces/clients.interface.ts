@@ -199,6 +199,8 @@ export interface IClientePotencial {
   ultima_interaccion: string | null;
   dias_sin_contacto: number | null;
   tipo_ultima_interaccion: 'whatsapp' | 'correo' | 'llamada' | null;
+
+  no_leidos: number; // mensajes del cliente que el asesor aún no leyó
 }
 
 // Paginación que devuelve el backend

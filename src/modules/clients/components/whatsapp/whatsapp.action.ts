@@ -119,3 +119,14 @@ export async function obtenerArchivoBlob(idMensaje: string | number): Promise<Bl
     const { data } = await api.get(`/whatsapp/mensajes/${idMensaje}/archivo`, { responseType: 'blob' });
     return data as Blob;
 }
+
+/** Mensajes del cliente que el trabajador logueado aún no ha leído */
+export async function contarNoLeidos(idLead: number): Promise<number> {
+    const { data } = await api.get<{ no_leidos: number }>(`/whatsapp/leads/${idLead}/no-leidos`);
+    return data.no_leidos ?? 0;
+}
+
+/** Marca la conversación como leída hasta este momento */
+export async function marcarLeido(idLead: number): Promise<void> {
+    await api.post(`/whatsapp/leads/${idLead}/leido`);
+}
